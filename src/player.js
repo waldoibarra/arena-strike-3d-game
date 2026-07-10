@@ -24,13 +24,18 @@ export class Player {
     if (isDown('ArrowLeft'))  this.yaw += PLAYER.TURN_SPEED * dt;
     if (isDown('ArrowRight')) this.yaw -= PLAYER.TURN_SPEED * dt;
 
-    // Camera looks down -Z rotated by yaw, so forward is (-sin, 0, -cos)
-    const forward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
-    let move = 0;
-    if (isDown('ArrowUp')) move += 1;
-    if (isDown('ArrowDown')) move -= 1;
-    if (move !== 0) {
-      this.pos.addScaledVector(forward, move * PLAYER.SPEED * dt);
+    let forwardInput = 0, strafeInput = 0;
+    if (isDown('KeyW')) forwardInput += 1;
+    if (isDown('KeyS')) forwardInput -= 1;
+    if (isDown('KeyD')) strafeInput += 1;
+    if (isDown('KeyA')) strafeInput -= 1;
+    if (forwardInput !== 0 || strafeInput !== 0) {
+      // Camera looks down -Z rotated by yaw, so forward is (-sin, 0, -cos)
+      const forward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+      const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+      const move = forward.multiplyScalar(forwardInput).addScaledVector(right, strafeInput);
+      move.normalize(); // diagonals must not be faster
+      this.pos.addScaledVector(move, PLAYER.SPEED * dt);
       collideCircle(this.pos, PLAYER.RADIUS);
     }
 
