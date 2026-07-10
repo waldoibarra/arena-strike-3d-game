@@ -1,0 +1,56 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #000; font-family: "Segoe UI", system-ui, sans-serif; }
+canvas { display: block; }
+
+#hud { position: fixed; inset: 0; pointer-events: none; user-select: none; }
+
+#crosshair {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: 24px; height: 24px;
+}
+#crosshair::before, #crosshair::after {
+  content: ""; position: absolute; background: rgba(255, 255, 255, 0.9);
+}
+#crosshair::before { left: 50%; top: 0; width: 2px; height: 100%; transform: translateX(-50%); }
+#crosshair::after  { top: 50%; left: 0; height: 2px; width: 100%; transform: translateY(-50%); }
+
+.bar-wrap {
+  position: absolute; bottom: 24px; width: 260px; height: 22px;
+  border: 2px solid rgba(255,255,255,0.7); border-radius: 4px;
+  background: rgba(0,0,0,0.5); overflow: hidden;
+}
+#player-bar-wrap { left: 24px; }
+#enemy-bar-wrap  { right: 24px; }
+.bar { height: 100%; width: 100%; transition: width 0.15s ease; }
+#player-bar { background: linear-gradient(90deg, #1fd65f, #6cf59a); }
+#enemy-bar  { background: linear-gradient(90deg, #e6382e, #ff8a5c); }
+.bar-label {
+  position: absolute; bottom: 50px; color: #fff; font-size: 13px;
+  letter-spacing: 1px; text-shadow: 0 1px 3px #000;
+}
+#player-label { left: 26px; }
+#enemy-label  { right: 26px; }
+
+#score {
+  position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
+  color: #fff; font-size: 22px; font-weight: 600; letter-spacing: 2px;
+  text-shadow: 0 2px 4px #000;
+}
+
+#damage-flash {
+  position: absolute; inset: 0; background: rgba(255, 0, 0, 0.35);
+  opacity: 0; transition: opacity 0.3s ease;
+}
+
+#message {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -60%);
+  text-align: center; color: #fff; text-shadow: 0 2px 6px #000; display: none;
+}
+#message h1 { font-size: 52px; letter-spacing: 4px; margin-bottom: 12px; }
+#message p  { font-size: 18px; opacity: 0.85; }
+
+#controls-hint {
+  position: absolute; bottom: 70px; left: 50%; transform: translateX(-50%);
+  color: rgba(255,255,255,0.75); font-size: 14px; letter-spacing: 1px;
+  text-shadow: 0 1px 3px #000; transition: opacity 1s ease;
+}

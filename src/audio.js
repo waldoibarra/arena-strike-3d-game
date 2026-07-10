@@ -1,0 +1,33 @@
+// All game audio is synthesized with the Web Audio API — no asset files.
+// The context can only start after a user gesture, hence initAudio()
+// being called from the first keydown.
+
+let ctx = null;
+
+export function initAudio() {
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+}
+
+const PRESETS = {
+  shoot:      { wave: 'square',   f0: 880, f1: 220,  dur: 0.09, vol: 0.06 },
+  enemyShoot: { wave: 'sawtooth', f0: 440, f1: 110,  dur: 0.12, vol: 0.05 },
+  hit:        { wave: 'triangle', f0: 220, f1: 60,   dur: 0.15, vol: 0.10 },
+  kill:       { wave: 'square',   f0: 523, f1: 1046, dur: 0.25, vol: 0.08 },
+  hurt:       { wave: 'sawtooth', f0: 150, f1: 50,   dur: 0.2,  vol: 0.10 },
+};
+
+export function playSound(type) {
+  if (!ctx) return;
+  const p = PRESETS[type];
+  const t = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.connect(gain).connect(ctx.destination);
+  osc.type = p.wave;
+  osc.frequency.setValueAtTime(p.f0, t);
+  osc.frequency.exponentialRampToValueAtTime(p.f1, t + p.dur);
+  gain.gain.setValueAtTime(p.vol, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + p.dur);
+  osc.start(t);
+  osc.stop(t + p.dur);
+}
