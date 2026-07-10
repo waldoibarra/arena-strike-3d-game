@@ -14,6 +14,7 @@ const PRESETS = {
   hit:        { wave: 'triangle', f0: 220, f1: 60,   dur: 0.15, vol: 0.10 },
   kill:       { wave: 'square',   f0: 523, f1: 1046, dur: 0.25, vol: 0.08 },
   hurt:       { wave: 'sawtooth', f0: 150, f1: 50,   dur: 0.2,  vol: 0.10 },
+  heal:       { wave: 'sine',     f0: 440, f1: 880,  dur: 0.2,  vol: 0.08 },
 };
 
 export function playSound(type) {

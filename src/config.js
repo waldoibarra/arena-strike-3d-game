@@ -49,4 +49,7 @@ export const BULLET = {
   LIFETIME: 2.0,
 };
 
-export const KILL_HEAL = 30;
+export const MEDKIT = {
+  HEAL: 35,
+  RADIUS: 1.3, // pickup distance from player
+};

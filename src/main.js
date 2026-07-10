@@ -2,7 +2,7 @@
 // (kills, game over, enemy respawn). No other module imports this one.
 
 import * as THREE from 'three';
-import { PLAYER, ENEMY, KILL_HEAL, difficultyFor } from './config.js';
+import { PLAYER, ENEMY, difficultyFor } from './config.js';
 import { createScene } from './scene.js';
 import { buildArena } from './arena.js';
 import { initInput } from './input.js';
@@ -10,11 +10,13 @@ import { initAudio, playSound } from './audio.js';
 import { Player } from './player.js';
 import { Enemy } from './enemy.js';
 import { initBullets, fireBullet, clearBullets, updateBullets } from './bullets.js';
+import { initPickups, spawnMedkit, clearPickups, updatePickups } from './pickups.js';
 import * as hud from './hud.js';
 
 const { scene, camera, renderer } = createScene();
 buildArena(scene);
 initBullets(scene);
+initPickups(scene);
 
 const player = new Player(camera);
 const enemy = new Enemy(scene);
@@ -40,6 +42,7 @@ function restart() {
   kills = 0;
   player.reset();
   clearBullets();
+  clearPickups();
   hud.hideGameOver();
   hud.setKills(kills);
   spawnEnemy();
@@ -52,7 +55,7 @@ function onEnemyHit(damage) {
     enemy.die();
     kills++;
     hud.setKills(kills);
-    player.hp = Math.min(PLAYER.MAX_HP, player.hp + KILL_HEAL);
+    spawnMedkit(enemy.pos);
     playSound('kill');
     respawnTimer = ENEMY.RESPAWN_DELAY;
   }
@@ -84,6 +87,8 @@ function tick() {
       respawnTimer -= dt;
       if (respawnTimer <= 0) spawnEnemy();
     }
+    const healed = updatePickups(dt, player.pos);
+    if (healed > 0) player.hp = Math.min(PLAYER.MAX_HP, player.hp + healed);
   }
 
   updateBullets(dt, { enemy, player, playerVulnerable: !gameOver, onEnemyHit, onPlayerHit });
