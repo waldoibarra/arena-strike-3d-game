@@ -100,23 +100,58 @@ export class Enemy {
   }
 }
 
+// Menace comes from silhouette and contrast: black angular armor,
+// horns and spikes, twin glowing red eyes, an exposed red core, and a
+// red glow the bot casts on the floor around it.
 function buildEnemyMesh() {
   const g = new THREE.Group();
-  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xd8342a, roughness: 0.5, metalness: 0.3 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x551511, roughness: 0.6 });
+  const armorMat = new THREE.MeshStandardMaterial({ color: 0x14141c, roughness: 0.35, metalness: 0.85 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x0a0a0e, roughness: 0.6, metalness: 0.5 });
+  const glowMat = new THREE.MeshStandardMaterial({ color: 0xff2a1a, emissive: 0xff1500, emissiveIntensity: 3.5 });
 
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.55, 1.1, 6, 14), bodyMat);
-  body.position.y = 1.15;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 12), darkMat);
-  head.position.y = 2.25;
-  const eye = new THREE.Mesh(
-    new THREE.SphereGeometry(0.1, 10, 8),
-    new THREE.MeshStandardMaterial({ color: 0xffee55, emissive: 0xffcc00, emissiveIntensity: 2 })
-  );
-  eye.position.set(0, 2.3, 0.32);
-  const gun = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.9), darkMat);
-  gun.position.set(0.45, 1.4, 0.4);
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.6, 1.2, 6, 14), armorMat);
+  body.position.y = 1.25;
 
-  [body, head, eye, gun].forEach(m => { m.castShadow = true; g.add(m); });
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), glowMat);
+  core.position.set(0, 1.55, 0.52);
+
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.75, 6), darkMat);
+  head.position.y = 2.45;
+  head.rotation.y = Math.PI / 6;
+
+  const eyeGeo = new THREE.SphereGeometry(0.09, 10, 8);
+  const eyeL = new THREE.Mesh(eyeGeo, glowMat);
+  const eyeR = new THREE.Mesh(eyeGeo, glowMat);
+  eyeL.position.set(-0.16, 2.3, 0.34);
+  eyeR.position.set( 0.16, 2.3, 0.34);
+
+  const hornGeo = new THREE.ConeGeometry(0.09, 0.55, 6);
+  const hornL = new THREE.Mesh(hornGeo, armorMat);
+  const hornR = new THREE.Mesh(hornGeo, armorMat);
+  hornL.position.set(-0.3, 2.75, 0); hornL.rotation.z =  0.5;
+  hornR.position.set( 0.3, 2.75, 0); hornR.rotation.z = -0.5;
+
+  const spikeGeo = new THREE.ConeGeometry(0.14, 0.6, 6);
+  const spikeL = new THREE.Mesh(spikeGeo, armorMat);
+  const spikeR = new THREE.Mesh(spikeGeo, armorMat);
+  spikeL.position.set(-0.8, 2.0, 0); spikeL.rotation.z =  Math.PI / 2.3;
+  spikeR.position.set( 0.8, 2.0, 0); spikeR.rotation.z = -Math.PI / 2.3;
+
+  const barrelGeo = new THREE.CylinderGeometry(0.07, 0.07, 1.1, 8);
+  const barrelTop = new THREE.Mesh(barrelGeo, darkMat);
+  const barrelBot = new THREE.Mesh(barrelGeo, darkMat);
+  barrelTop.rotation.x = Math.PI / 2;
+  barrelBot.rotation.x = Math.PI / 2;
+  barrelTop.position.set(0.55, 1.62, 0.45);
+  barrelBot.position.set(0.55, 1.44, 0.45);
+  const gunHousing = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.42, 0.7), armorMat);
+  gunHousing.position.set(0.55, 1.53, 0.05);
+
+  const glowLight = new THREE.PointLight(0xff2200, 2.5, 7);
+  glowLight.position.set(0, 1.6, 0.4);
+  g.add(glowLight);
+
+  [body, core, head, eyeL, eyeR, hornL, hornR, spikeL, spikeR, barrelTop, barrelBot, gunHousing]
+    .forEach(m => { m.castShadow = true; g.add(m); });
   return g;
 }
