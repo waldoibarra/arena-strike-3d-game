@@ -5,6 +5,7 @@ default:
 # Install dev tooling (the game itself has no dependencies — Three.js loads from CDN)
 install:
     npm install
+    npx puppeteer browsers install chrome
 
 # Serve the game at http://localhost:8642
 run:

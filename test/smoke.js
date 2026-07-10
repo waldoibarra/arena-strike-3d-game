@@ -1,17 +1,16 @@
 // Headless smoke test: loads the game, plays a few seconds of it, and
 // fails on any console error. Screenshots land in test/ for eyeballing.
-// Requires a server on :8642 (use `just test`) and Google Chrome.
+// Requires a server on :8642 (use `just test`); puppeteer bundles its
+// own Chrome, so no system browser is needed.
 
 const path = require('path');
-const puppeteer = require('puppeteer-core');
+const puppeteer = require('puppeteer');
 
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const URL = 'http://127.0.0.1:8642/index.html';
 const shot = name => path.join(__dirname, name);
 
 (async () => {
   const browser = await puppeteer.launch({
-    executablePath: CHROME,
     headless: 'new',
     args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--window-size=1280,800'],
   });

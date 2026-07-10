@@ -1,0 +1,7 @@
+# Toolchain for Arena Strike. `mise install` provisions everything;
+# npm dev dependencies (including the test browser) come via `just install`.
+
+[tools]
+node = "lts"      # runs the headless smoke test
+python = "3.12"   # http.server for `just run`
+just = "latest"   # task runner
