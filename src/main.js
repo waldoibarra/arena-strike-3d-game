@@ -9,6 +9,7 @@ import { createScene } from './scene.js';
 import { buildArena, applyArenaTheme, HALF } from './arena.js';
 import { initInput } from './input.js';
 import { initAudio, playSound } from './audio.js';
+import { setMusicLevel, stopMusic, ensureMusic, playFanfare, playDefeat } from './music.js';
 import { Player } from './player.js';
 import { Enemy } from './enemy.js';
 import { initBullets, fireBullet, clearBullets, updateBullets } from './bullets.js';
@@ -43,7 +44,7 @@ const SPAWN_SPOTS = [
 ];
 
 initInput({
-  onAnyKey: initAudio,
+  onAnyKey: () => { initAudio(); ensureMusic(); },
   onEnter: () => { if (state !== 'playing') restart(); },
 });
 
@@ -63,6 +64,7 @@ function spawnWave() {
   hud.setThreat(level, MAX_LEVEL);
   hud.setEnemyCount(count);
   hud.announce(`THREAT LEVEL ${level} — ${theme.name.toUpperCase()}`);
+  setMusicLevel(level);
 }
 
 const aliveEnemies = () => enemies.filter(e => e.alive);
@@ -83,6 +85,8 @@ function restart() {
 function win() {
   state = 'won';
   clearBullets();
+  stopMusic();
+  playFanfare();
   orbitAngle = Math.atan2(player.pos.x, player.pos.z);
   burstTimer = 0;
   hud.showVictory(kills);
@@ -136,6 +140,8 @@ function onPlayerHit(damage) {
   playSound('hurt');
   if (player.hp <= 0) {
     state = 'dead';
+    stopMusic();
+    playDefeat();
     hud.showGameOver();
   }
 }

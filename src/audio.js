@@ -8,6 +8,11 @@ export function initAudio() {
   if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
 }
 
+// For the music sequencer, which schedules its own oscillators.
+export function getCtx() {
+  return ctx;
+}
+
 const PRESETS = {
   shoot:      { wave: 'square',   f0: 880, f1: 220,  dur: 0.09, vol: 0.06 },
   enemyShoot: { wave: 'sawtooth', f0: 440, f1: 110,  dur: 0.12, vol: 0.05 },
