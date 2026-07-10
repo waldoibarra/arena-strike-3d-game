@@ -61,8 +61,28 @@ canvas { display: block; }
   text-align: center; color: #fff;
 }
 #victory.show { display: flex; }
-#victory h1 { font-size: 84px; letter-spacing: 8px; }
-#victory p  { font-size: 20px; opacity: 0.9; text-shadow: 0 2px 6px #000; }
+#victory h1 {
+  font-size: 96px; letter-spacing: 8px; font-weight: 800;
+  background: linear-gradient(90deg, #ffd700, #ff8c00, #ff4d6d, #c77dff, #4dd0ff);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation:
+    victory-pop 0.9s cubic-bezier(0.2, 1.6, 0.4, 1) both,
+    victory-hue 3s linear infinite;
+}
+#victory p {
+  font-size: 20px; opacity: 0.9; text-shadow: 0 2px 6px #000;
+  animation: victory-fade 1s ease 0.6s both;
+}
+@keyframes victory-pop {
+  from { transform: scale(0) rotate(-8deg); opacity: 0; }
+}
+@keyframes victory-hue {
+  from { filter: drop-shadow(0 0 24px rgba(255, 200, 80, 0.6)) hue-rotate(0deg); }
+  to   { filter: drop-shadow(0 0 24px rgba(255, 200, 80, 0.6)) hue-rotate(360deg); }
+}
+@keyframes victory-fade {
+  from { opacity: 0; transform: translateY(12px); }
+}
 
 #controls-hint {
   position: absolute; bottom: 70px; left: 50%; transform: translateX(-50%);

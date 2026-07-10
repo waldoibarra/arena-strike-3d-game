@@ -12,12 +12,14 @@ import { Player } from './player.js';
 import { Enemy } from './enemy.js';
 import { initBullets, fireBullet, clearBullets, updateBullets } from './bullets.js';
 import { initPickups, spawnMedkit, clearPickups, updatePickups } from './pickups.js';
+import { initFireworks, spawnBurst, updateFireworks, clearFireworks } from './fireworks.js';
 import * as hud from './hud.js';
 
 const { scene, camera, renderer } = createScene();
 buildArena(scene);
 initBullets(scene);
 initPickups(scene);
+initFireworks(scene);
 
 const player = new Player(camera);
 
@@ -27,6 +29,10 @@ let kills = 0;
 let enemies = [];
 let waveDiff = difficultyFor(1);
 let waveTimer = 0; // counts down between waves
+let orbitAngle = 0;  // victory camera sweep
+let burstTimer = 0;  // victory fireworks cadence
+
+const FIREWORK_COLORS = [0xffd24d, 0xff5c5c, 0x66ff99, 0x5cb8ff, 0xd98cff, 0xffffff];
 
 const SPAWN_SPOTS = [
   new THREE.Vector3(-HALF + 6, 0, -HALF + 6),
@@ -63,6 +69,7 @@ function restart() {
   player.reset();
   clearBullets();
   clearPickups();
+  clearFireworks();
   hud.hideOverlays();
   hud.setKills(kills);
   spawnWave();
@@ -71,7 +78,29 @@ function restart() {
 function win() {
   state = 'won';
   clearBullets();
+  orbitAngle = Math.atan2(player.pos.x, player.pos.z);
+  burstTimer = 0;
   hud.showVictory(kills);
+}
+
+// Victory lap: the camera sweeps around the arena while fireworks pop.
+function updateVictory(dt) {
+  orbitAngle += dt * 0.35;
+  camera.position.set(Math.sin(orbitAngle) * 26, 13, Math.cos(orbitAngle) * 26);
+  camera.lookAt(0, 2, 0);
+
+  burstTimer -= dt;
+  if (burstTimer <= 0) {
+    burstTimer = 0.35 + Math.random() * 0.25;
+    const pos = new THREE.Vector3(
+      (Math.random() - 0.5) * 36,
+      7 + Math.random() * 9,
+      (Math.random() - 0.5) * 36
+    );
+    const color = FIREWORK_COLORS[Math.floor(Math.random() * FIREWORK_COLORS.length)];
+    spawnBurst(pos, color);
+    playSound('pop');
+  }
 }
 
 function onEnemyHit(enemy, damage) {
@@ -146,9 +175,12 @@ function tick() {
     }
     const healed = updatePickups(dt, player.pos);
     if (healed > 0) player.hp = Math.min(PLAYER.MAX_HP, player.hp + healed);
+  } else if (state === 'won') {
+    updateVictory(dt);
   }
 
   updateBullets(dt, { enemies, player, playerVulnerable: state === 'playing', onEnemyHit, onPlayerHit });
+  updateFireworks(dt);
 
   const alive = aliveEnemies();
   const waveFrac = alive.length
