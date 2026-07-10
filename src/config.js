@@ -5,6 +5,11 @@ export const ARENA_SIZE = 60;
 export const WALL_HEIGHT = 5;
 export const EYE_HEIGHT = 1.7;
 
+// The campaign: clear all MAX_LEVEL waves to win. WAVE_SIZES[level-1]
+// is how many bots spawn at that threat level.
+export const MAX_LEVEL = 5;
+export const WAVE_SIZES = [1, 1, 2, 2, 3];
+
 export const PLAYER = {
   MAX_HP: 100,
   SPEED: 9,
@@ -14,33 +19,30 @@ export const PLAYER = {
   BULLET_DAMAGE: 25,
 };
 
-// Baseline (threat level 1) enemy stats. Stats that scale with threat
-// level are computed by difficultyFor below.
+// Threat level 1 enemy stats. difficultyFor scales them up per level;
+// nothing needs caps because the campaign ends at MAX_LEVEL.
 export const ENEMY = {
-  MAX_HP: 100,
+  MAX_HP: 90,
   SPEED: 5.5,
   RADIUS: 0.8,
   HIT_HEIGHT: 2.7,
-  FIRE_COOLDOWN: 1.1,
-  BULLET_DAMAGE: 12,
+  FIRE_COOLDOWN: 1.2,
+  BULLET_DAMAGE: 10,
   PREFERRED_RANGE: 14,
   MAX_SHOOT_RANGE: 35,
-  AIM_SPREAD: 0.07, // radians of inaccuracy
-  RESPAWN_DELAY: 1.8,
+  AIM_SPREAD: 0.09, // radians of inaccuracy
+  WAVE_DELAY: 2.5,  // seconds between clearing a wave and the next one
 };
 
-// Threat level = kills + 1. Every kill makes the next bot faster, more
-// accurate, harder-hitting, and tougher — each stat capped so the game
-// stays winnable in principle.
 export function difficultyFor(level) {
   const t = level - 1;
   return {
     level,
-    speed: Math.min(ENEMY.SPEED + 0.45 * t, 9.5),
-    fireCooldown: Math.max(0.4, ENEMY.FIRE_COOLDOWN * Math.pow(0.92, t)),
-    bulletDamage: Math.min(ENEMY.BULLET_DAMAGE + 1.5 * t, 30),
-    aimSpread: Math.max(0.02, ENEMY.AIM_SPREAD * Math.pow(0.9, t)),
-    maxHp: Math.min(ENEMY.MAX_HP + 15 * t, 220),
+    speed: ENEMY.SPEED + 0.6 * t,
+    fireCooldown: ENEMY.FIRE_COOLDOWN * Math.pow(0.86, t),
+    bulletDamage: ENEMY.BULLET_DAMAGE + 3 * t,
+    aimSpread: ENEMY.AIM_SPREAD * Math.pow(0.85, t),
+    maxHp: ENEMY.MAX_HP + 15 * t,
   };
 }
 

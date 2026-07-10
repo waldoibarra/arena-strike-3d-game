@@ -60,7 +60,7 @@ const shot = name => path.join(__dirname, name);
 
   const failures = [...errors];
   if (!state.canvas) failures.push('no <canvas> rendered');
-  if (!/^THREAT LEVEL \d+$/.test(state.threat)) failures.push('threat HUD missing: ' + state.threat);
+  if (!/^THREAT LEVEL \d+\/\d+$/.test(state.threat)) failures.push('threat HUD missing: ' + state.threat);
   if (!/^KILLS: \d+$/.test(state.score)) failures.push('kills HUD missing: ' + state.score);
 
   if (failures.length) {

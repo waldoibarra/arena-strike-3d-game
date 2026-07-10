@@ -36,7 +36,7 @@ export function clearBullets() {
 
 // Moves bullets, resolves wall/body impacts. Damage consequences are the
 // composition root's business, reported via onEnemyHit/onPlayerHit.
-export function updateBullets(dt, { enemy, player, playerVulnerable, onEnemyHit, onPlayerHit }) {
+export function updateBullets(dt, { enemies, player, playerVulnerable, onEnemyHit, onPlayerHit }) {
   for (let i = bullets.length - 1; i >= 0; i--) {
     const b = bullets[i];
     b.life -= dt;
@@ -45,9 +45,14 @@ export function updateBullets(dt, { enemy, player, playerVulnerable, onEnemyHit,
 
     let dead = b.life <= 0 || pointInSolid(p.x, p.z) !== null;
 
-    if (!dead && b.fromPlayer && enemy.hitTest(p)) {
-      dead = true;
-      onEnemyHit(b.damage);
+    if (!dead && b.fromPlayer) {
+      for (const e of enemies) {
+        if (e.hitTest(p)) {
+          dead = true;
+          onEnemyHit(e, b.damage);
+          break;
+        }
+      }
     }
 
     if (!dead && !b.fromPlayer && playerVulnerable) {

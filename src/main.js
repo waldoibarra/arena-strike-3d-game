@@ -1,10 +1,11 @@
 // Composition root: wires the modules together and owns game state
-// (kills, game over, enemy respawn). No other module imports this one.
+// (campaign level, kills, win/death, wave spawning). No other module
+// imports this one.
 
 import * as THREE from 'three';
-import { PLAYER, ENEMY, difficultyFor } from './config.js';
+import { PLAYER, ENEMY, MAX_LEVEL, WAVE_SIZES, difficultyFor } from './config.js';
 import { createScene } from './scene.js';
-import { buildArena } from './arena.js';
+import { buildArena, HALF } from './arena.js';
 import { initInput } from './input.js';
 import { initAudio, playSound } from './audio.js';
 import { Player } from './player.js';
@@ -19,36 +20,61 @@ initBullets(scene);
 initPickups(scene);
 
 const player = new Player(camera);
-const enemy = new Enemy(scene);
 
+let state = 'playing'; // 'playing' | 'dead' | 'won'
+let level = 1;
 let kills = 0;
-let gameOver = false;
-let respawnTimer = 0;
+let enemies = [];
+let waveDiff = difficultyFor(1);
+let waveTimer = 0; // counts down between waves
+
+const SPAWN_SPOTS = [
+  new THREE.Vector3(-HALF + 6, 0, -HALF + 6),
+  new THREE.Vector3( HALF - 6, 0, -HALF + 6),
+  new THREE.Vector3(-HALF + 6, 0,  HALF - 6),
+  new THREE.Vector3( HALF - 6, 0,  HALF - 6),
+];
 
 initInput({
   onAnyKey: initAudio,
-  onEnter: () => { if (gameOver) restart(); },
+  onEnter: () => { if (state !== 'playing') restart(); },
 });
 
-// Threat level rises with every kill; the next bot spawns meaner.
-function spawnEnemy() {
-  const level = kills + 1;
-  enemy.spawn(difficultyFor(level), player.pos);
-  hud.setThreat(level);
+function spawnWave() {
+  for (const e of enemies) e.dispose();
+  waveDiff = difficultyFor(level);
+  const count = WAVE_SIZES[level - 1];
+  // Spawn at the corners furthest from the player, staggering the
+  // first shots so a wave never fires a single synchronized volley.
+  const spots = [...SPAWN_SPOTS]
+    .sort((a, b) => b.distanceTo(player.pos) - a.distanceTo(player.pos))
+    .slice(0, count);
+  enemies = spots.map((spot, i) => new Enemy(scene, waveDiff, spot, 1.5 + i * 0.6));
+  hud.setThreat(level, MAX_LEVEL);
+  hud.setEnemyCount(count);
 }
 
+const aliveEnemies = () => enemies.filter(e => e.alive);
+
 function restart() {
-  gameOver = false;
+  state = 'playing';
+  level = 1;
   kills = 0;
   player.reset();
   clearBullets();
   clearPickups();
-  hud.hideGameOver();
+  hud.hideOverlays();
   hud.setKills(kills);
-  spawnEnemy();
+  spawnWave();
 }
 
-function onEnemyHit(damage) {
+function win() {
+  state = 'won';
+  clearBullets();
+  hud.showVictory(kills);
+}
+
+function onEnemyHit(enemy, damage) {
   enemy.hp -= damage;
   playSound('hit');
   if (enemy.hp <= 0) {
@@ -57,7 +83,16 @@ function onEnemyHit(damage) {
     hud.setKills(kills);
     spawnMedkit(enemy.pos);
     playSound('kill');
-    respawnTimer = ENEMY.RESPAWN_DELAY;
+    const alive = aliveEnemies().length;
+    hud.setEnemyCount(alive);
+    if (alive === 0) {
+      if (level >= MAX_LEVEL) {
+        win();
+      } else {
+        level++;
+        waveTimer = ENEMY.WAVE_DELAY;
+      }
+    }
   }
 }
 
@@ -66,13 +101,34 @@ function onPlayerHit(damage) {
   hud.flashDamage();
   playSound('hurt');
   if (player.hp <= 0) {
-    gameOver = true;
+    state = 'dead';
     hud.showGameOver();
   }
 }
 
+// Bots in a wave must not clip through each other while converging on
+// the same target; push overlapping pairs apart.
+function separateEnemies() {
+  const alive = aliveEnemies();
+  const minDist = ENEMY.RADIUS * 2.1;
+  for (let i = 0; i < alive.length; i++) {
+    for (let j = i + 1; j < alive.length; j++) {
+      const a = alive[i], b = alive[j];
+      const dx = b.pos.x - a.pos.x;
+      const dz = b.pos.z - a.pos.z;
+      const distSq = dx * dx + dz * dz;
+      if (distSq < minDist * minDist) {
+        const dist = Math.sqrt(distSq) || 0.0001;
+        const push = (minDist - dist) / 2;
+        a.pos.x -= (dx / dist) * push; a.pos.z -= (dz / dist) * push;
+        b.pos.x += (dx / dist) * push; b.pos.z += (dz / dist) * push;
+      }
+    }
+  }
+}
+
 const playerFire = (origin, dir) => fireBullet(origin, dir, true, PLAYER.BULLET_DAMAGE);
-const enemyFire = (origin, dir) => fireBullet(origin, dir, false, enemy.diff.bulletDamage);
+const enemyFire = (origin, dir) => fireBullet(origin, dir, false, waveDiff.bulletDamage);
 
 const clock = new THREE.Clock();
 
@@ -80,22 +136,28 @@ function tick() {
   requestAnimationFrame(tick);
   const dt = Math.min(clock.getDelta(), 0.05);
 
-  if (!gameOver) {
+  if (state === 'playing') {
     player.update(dt, playerFire);
-    enemy.update(dt, player.pos, enemyFire);
-    if (!enemy.alive) {
-      respawnTimer -= dt;
-      if (respawnTimer <= 0) spawnEnemy();
+    for (const e of enemies) e.update(dt, player.pos, enemyFire);
+    separateEnemies();
+    if (aliveEnemies().length === 0) {
+      waveTimer -= dt;
+      if (waveTimer <= 0) spawnWave();
     }
     const healed = updatePickups(dt, player.pos);
     if (healed > 0) player.hp = Math.min(PLAYER.MAX_HP, player.hp + healed);
   }
 
-  updateBullets(dt, { enemy, player, playerVulnerable: !gameOver, onEnemyHit, onPlayerHit });
-  hud.updateBars(player.hp / PLAYER.MAX_HP, enemy.alive ? enemy.hp / enemy.diff.maxHp : 0);
+  updateBullets(dt, { enemies, player, playerVulnerable: state === 'playing', onEnemyHit, onPlayerHit });
+
+  const alive = aliveEnemies();
+  const waveFrac = alive.length
+    ? alive.reduce((sum, e) => sum + e.hp, 0) / (alive.length * waveDiff.maxHp)
+    : 0;
+  hud.updateBars(player.hp / PLAYER.MAX_HP, waveFrac);
   renderer.render(scene, camera);
 }
 
-spawnEnemy();
+spawnWave();
 hud.setKills(kills);
 tick();

@@ -21,11 +21,17 @@ export function setKills(n) {
 
 const threatEl = document.getElementById('threat');
 
-export function setThreat(level) {
-  threatEl.textContent = 'THREAT LEVEL ' + level;
-  // Yellow at level 1, sliding to pure red as the threat climbs
-  const hue = Math.max(0, 55 - (level - 1) * 8);
+export function setThreat(level, maxLevel) {
+  threatEl.textContent = `THREAT LEVEL ${level}/${maxLevel}`;
+  // Yellow at level 1, sliding to pure red at the final level
+  const hue = 55 * (1 - (level - 1) / (maxLevel - 1));
   threatEl.style.color = `hsl(${hue}, 100%, 60%)`;
+}
+
+const enemyLabelEl = document.getElementById('enemy-label');
+
+export function setEnemyCount(alive) {
+  enemyLabelEl.textContent = alive > 1 ? `ENEMY BOTS ×${alive}` : 'ENEMY BOT';
 }
 
 export function flashDamage() {
@@ -37,11 +43,20 @@ export function flashDamage() {
   });
 }
 
+const victoryEl = document.getElementById('victory');
+
 export function showGameOver() {
   messageEl.querySelector('h1').textContent = 'YOU DIED';
   messageEl.style.display = 'block';
 }
 
-export function hideGameOver() {
+export function showVictory(kills) {
+  victoryEl.querySelector('p').textContent =
+    `Arena cleared — ${kills} bots destroyed. Press ENTER to play again`;
+  victoryEl.classList.add('show');
+}
+
+export function hideOverlays() {
   messageEl.style.display = 'none';
+  victoryEl.classList.remove('show');
 }

@@ -1,43 +1,38 @@
 import * as THREE from 'three';
 import { ENEMY } from './config.js';
-import { HALF, collideCircle, pointInSolid, lineBlocked } from './arena.js';
+import { collideCircle, pointInSolid, lineBlocked } from './arena.js';
 
 const tmpDir = new THREE.Vector3();
 
+// One bot in a wave. Instances are created per wave and disposed when
+// the next wave spawns; the composition root owns the collection.
 export class Enemy {
-  constructor(scene) {
+  // diff: stat block from difficultyFor(); spot: spawn position;
+  // initialCooldown staggers the wave's first volley.
+  constructor(scene, diff, spot, initialCooldown) {
     this.group = buildEnemyMesh();
     scene.add(this.group);
-    this.pos = new THREE.Vector3();
-    this.hp = ENEMY.MAX_HP;
-    this.alive = false;
-    this.cooldown = 0;
-    this.strafeDir = 1;
-    this.strafeTimer = 0;
-    this.group.visible = false;
-  }
-
-  // diff: the stat block from difficultyFor() for the current threat level
-  spawn(diff, playerPos) {
-    const spots = [
-      new THREE.Vector3(-HALF + 6, 0, -HALF + 6),
-      new THREE.Vector3( HALF - 6, 0, -HALF + 6),
-      new THREE.Vector3(-HALF + 6, 0,  HALF - 6),
-      new THREE.Vector3( HALF - 6, 0,  HALF - 6),
-    ];
-    // Pick the spawn furthest from the player so it never appears on top of them
-    spots.sort((a, b) => b.distanceTo(playerPos) - a.distanceTo(playerPos));
-    this.pos.copy(spots[0]);
+    this.pos = new THREE.Vector3().copy(spot);
+    this.group.position.set(this.pos.x, 0, this.pos.z);
     this.diff = diff;
     this.hp = diff.maxHp;
     this.alive = true;
-    this.cooldown = 1.5;
-    this.group.visible = true;
+    this.cooldown = initialCooldown;
+    this.strafeDir = Math.random() < 0.5 ? 1 : -1;
+    this.strafeTimer = 0;
   }
 
   die() {
     this.alive = false;
     this.group.visible = false;
+  }
+
+  dispose() {
+    this.group.parent?.remove(this.group);
+    this.group.traverse(o => {
+      o.geometry?.dispose();
+      o.material?.dispose();
+    });
   }
 
   // fire(origin, dir) injected by the composition root, as with Player.

@@ -55,6 +55,15 @@ canvas { display: block; }
 #message h1 { font-size: 52px; letter-spacing: 4px; margin-bottom: 12px; }
 #message p  { font-size: 18px; opacity: 0.85; }
 
+#victory {
+  position: absolute; inset: 0; display: none;
+  flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; color: #fff;
+}
+#victory.show { display: flex; }
+#victory h1 { font-size: 84px; letter-spacing: 8px; }
+#victory p  { font-size: 20px; opacity: 0.9; text-shadow: 0 2px 6px #000; }
+
 #controls-hint {
   position: absolute; bottom: 70px; left: 50%; transform: translateX(-50%);
   color: rgba(255,255,255,0.75); font-size: 14px; letter-spacing: 1px;
