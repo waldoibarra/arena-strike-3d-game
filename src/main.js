@@ -2,7 +2,7 @@
 // (kills, game over, enemy respawn). No other module imports this one.
 
 import * as THREE from 'three';
-import { PLAYER, ENEMY, KILL_HEAL } from './config.js';
+import { PLAYER, ENEMY, KILL_HEAL, difficultyFor } from './config.js';
 import { createScene } from './scene.js';
 import { buildArena } from './arena.js';
 import { initInput } from './input.js';
@@ -28,6 +28,13 @@ initInput({
   onEnter: () => { if (gameOver) restart(); },
 });
 
+// Threat level rises with every kill; the next bot spawns meaner.
+function spawnEnemy() {
+  const level = kills + 1;
+  enemy.spawn(difficultyFor(level), player.pos);
+  hud.setThreat(level);
+}
+
 function restart() {
   gameOver = false;
   kills = 0;
@@ -35,7 +42,7 @@ function restart() {
   clearBullets();
   hud.hideGameOver();
   hud.setKills(kills);
-  enemy.spawn(player.pos);
+  spawnEnemy();
 }
 
 function onEnemyHit(damage) {
@@ -62,7 +69,7 @@ function onPlayerHit(damage) {
 }
 
 const playerFire = (origin, dir) => fireBullet(origin, dir, true, PLAYER.BULLET_DAMAGE);
-const enemyFire = (origin, dir) => fireBullet(origin, dir, false, ENEMY.BULLET_DAMAGE);
+const enemyFire = (origin, dir) => fireBullet(origin, dir, false, enemy.diff.bulletDamage);
 
 const clock = new THREE.Clock();
 
@@ -75,15 +82,15 @@ function tick() {
     enemy.update(dt, player.pos, enemyFire);
     if (!enemy.alive) {
       respawnTimer -= dt;
-      if (respawnTimer <= 0) enemy.spawn(player.pos);
+      if (respawnTimer <= 0) spawnEnemy();
     }
   }
 
   updateBullets(dt, { enemy, player, playerVulnerable: !gameOver, onEnemyHit, onPlayerHit });
-  hud.updateBars(player.hp / PLAYER.MAX_HP, enemy.alive ? enemy.hp / ENEMY.MAX_HP : 0);
+  hud.updateBars(player.hp / PLAYER.MAX_HP, enemy.alive ? enemy.hp / enemy.diff.maxHp : 0);
   renderer.render(scene, camera);
 }
 
-enemy.spawn(player.pos);
+spawnEnemy();
 hud.setKills(kills);
 tick();

@@ -19,6 +19,15 @@ export function setKills(n) {
   scoreEl.textContent = 'KILLS: ' + n;
 }
 
+const threatEl = document.getElementById('threat');
+
+export function setThreat(level) {
+  threatEl.textContent = 'THREAT LEVEL ' + level;
+  // Yellow at level 1, sliding to pure red as the threat climbs
+  const hue = Math.max(0, 55 - (level - 1) * 8);
+  threatEl.style.color = `hsl(${hue}, 100%, 60%)`;
+}
+
 export function flashDamage() {
   flashEl.style.transition = 'none';
   flashEl.style.opacity = '1';

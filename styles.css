@@ -37,6 +37,12 @@ canvas { display: block; }
   text-shadow: 0 2px 4px #000;
 }
 
+#threat {
+  position: absolute; top: 50px; left: 50%; transform: translateX(-50%);
+  font-size: 15px; font-weight: 600; letter-spacing: 3px;
+  color: #ffd24d; text-shadow: 0 1px 3px #000;
+}
+
 #damage-flash {
   position: absolute; inset: 0; background: rgba(255, 0, 0, 0.35);
   opacity: 0; transition: opacity 0.3s ease;

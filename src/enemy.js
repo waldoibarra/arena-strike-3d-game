@@ -17,7 +17,8 @@ export class Enemy {
     this.group.visible = false;
   }
 
-  spawn(playerPos) {
+  // diff: the stat block from difficultyFor() for the current threat level
+  spawn(diff, playerPos) {
     const spots = [
       new THREE.Vector3(-HALF + 6, 0, -HALF + 6),
       new THREE.Vector3( HALF - 6, 0, -HALF + 6),
@@ -27,7 +28,8 @@ export class Enemy {
     // Pick the spawn furthest from the player so it never appears on top of them
     spots.sort((a, b) => b.distanceTo(playerPos) - a.distanceTo(playerPos));
     this.pos.copy(spots[0]);
-    this.hp = ENEMY.MAX_HP;
+    this.diff = diff;
+    this.hp = diff.maxHp;
     this.alive = true;
     this.cooldown = 1.5;
     this.group.visible = true;
@@ -71,7 +73,7 @@ export class Enemy {
       moveDir.set(-moveDir.z, 0, moveDir.x);
     }
 
-    this.pos.addScaledVector(moveDir.normalize(), ENEMY.SPEED * dt);
+    this.pos.addScaledVector(moveDir.normalize(), this.diff.speed * dt);
     collideCircle(this.pos, ENEMY.RADIUS);
 
     this.group.position.set(this.pos.x, 0, this.pos.z);
@@ -80,13 +82,13 @@ export class Enemy {
     // Shooting
     this.cooldown -= dt;
     if (hasLineOfSight && this.cooldown <= 0 && dist < ENEMY.MAX_SHOOT_RANGE) {
-      this.cooldown = ENEMY.FIRE_COOLDOWN;
+      this.cooldown = this.diff.fireCooldown;
       const origin = this.pos.clone();
       origin.y = 1.6;
       const aim = playerPos.clone().sub(origin).normalize();
-      aim.x += (Math.random() - 0.5) * ENEMY.AIM_SPREAD * 2;
-      aim.y += (Math.random() - 0.5) * ENEMY.AIM_SPREAD;
-      aim.z += (Math.random() - 0.5) * ENEMY.AIM_SPREAD * 2;
+      aim.x += (Math.random() - 0.5) * this.diff.aimSpread * 2;
+      aim.y += (Math.random() - 0.5) * this.diff.aimSpread;
+      aim.z += (Math.random() - 0.5) * this.diff.aimSpread * 2;
       fire(origin, aim);
     }
   }
