@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
-// Renderer, camera, and lighting. Nothing game-specific belongs here.
+// Renderer, camera, and lighting. Nothing game-specific belongs here;
+// setTheme retints sky, fog, and lights from a theme object.
 export function createScene() {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0b1026);
@@ -15,7 +16,8 @@ export function createScene() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   document.body.appendChild(renderer.domElement);
 
-  scene.add(new THREE.HemisphereLight(0x8899ff, 0x223344, 0.6));
+  const hemi = new THREE.HemisphereLight(0x8899ff, 0x223344, 0.6);
+  scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffeedd, 1.4);
   sun.position.set(20, 35, 10);
   sun.castShadow = true;
@@ -30,5 +32,17 @@ export function createScene() {
     renderer.setSize(innerWidth, innerHeight);
   });
 
-  return { scene, camera, renderer };
+  const setTheme = theme => {
+    scene.background.set(theme.sky);
+    scene.fog.color.set(theme.sky);
+    scene.fog.near = theme.fogNear;
+    scene.fog.far = theme.fogFar;
+    hemi.color.set(theme.hemiSky);
+    hemi.groundColor.set(theme.hemiGround);
+    hemi.intensity = theme.hemiIntensity;
+    sun.color.set(theme.sun);
+    sun.intensity = theme.sunIntensity;
+  };
+
+  return { scene, camera, renderer, setTheme };
 }

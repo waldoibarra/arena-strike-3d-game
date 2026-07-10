@@ -4,8 +4,9 @@
 
 import * as THREE from 'three';
 import { PLAYER, ENEMY, MAX_LEVEL, WAVE_SIZES, difficultyFor } from './config.js';
+import { THEMES } from './themes.js';
 import { createScene } from './scene.js';
-import { buildArena, HALF } from './arena.js';
+import { buildArena, applyArenaTheme, HALF } from './arena.js';
 import { initInput } from './input.js';
 import { initAudio, playSound } from './audio.js';
 import { Player } from './player.js';
@@ -15,7 +16,7 @@ import { initPickups, spawnMedkit, clearPickups, updatePickups } from './pickups
 import { initFireworks, spawnBurst, updateFireworks, clearFireworks } from './fireworks.js';
 import * as hud from './hud.js';
 
-const { scene, camera, renderer } = createScene();
+const { scene, camera, renderer, setTheme } = createScene();
 buildArena(scene);
 initBullets(scene);
 initPickups(scene);
@@ -49,15 +50,19 @@ initInput({
 function spawnWave() {
   for (const e of enemies) e.dispose();
   waveDiff = difficultyFor(level);
+  const theme = THEMES[level - 1];
+  setTheme(theme);
+  applyArenaTheme(theme);
   const count = WAVE_SIZES[level - 1];
   // Spawn at the corners furthest from the player, staggering the
   // first shots so a wave never fires a single synchronized volley.
   const spots = [...SPAWN_SPOTS]
     .sort((a, b) => b.distanceTo(player.pos) - a.distanceTo(player.pos))
     .slice(0, count);
-  enemies = spots.map((spot, i) => new Enemy(scene, waveDiff, spot, 1.5 + i * 0.6));
+  enemies = spots.map((spot, i) => new Enemy(scene, waveDiff, theme.enemy, spot, 1.5 + i * 0.6));
   hud.setThreat(level, MAX_LEVEL);
   hud.setEnemyCount(count);
+  hud.announce(`THREAT LEVEL ${level} — ${theme.name.toUpperCase()}`);
 }
 
 const aliveEnemies = () => enemies.filter(e => e.alive);

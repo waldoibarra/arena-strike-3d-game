@@ -8,6 +8,12 @@ export const HALF = ARENA_SIZE / 2;
 // for bullet-vs-body checks, which the combatants handle themselves.
 const solids = [];
 
+// Kept so applyArenaTheme can retint the world without rebuilding it
+const gridCanvas = document.createElement('canvas');
+let gridTexture = null;
+const wallMat = new THREE.MeshStandardMaterial({ color: 0x39456e, roughness: 0.8 });
+const obstacleMat = new THREE.MeshStandardMaterial({ color: 0x5a6ea6, roughness: 0.7 });
+
 export function buildArena(scene) {
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(ARENA_SIZE, ARENA_SIZE),
@@ -16,9 +22,6 @@ export function buildArena(scene) {
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   scene.add(floor);
-
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0x39456e, roughness: 0.8 });
-  const obstacleMat = new THREE.MeshStandardMaterial({ color: 0x5a6ea6, roughness: 0.7 });
 
   const addBox = (cx, cz, sx, sz, sy, material) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), material);
@@ -44,22 +47,32 @@ export function buildArena(scene) {
   addBox( 20, -16, 4, 4, 2.0, obstacleMat);
 }
 
-function makeGridTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 512;
-  const g = c.getContext('2d');
-  g.fillStyle = '#1c2440';
+function drawGrid(base, line) {
+  const g = gridCanvas.getContext('2d');
+  g.fillStyle = base;
   g.fillRect(0, 0, 512, 512);
-  g.strokeStyle = '#2e3a66';
+  g.strokeStyle = line;
   g.lineWidth = 2;
   for (let i = 0; i <= 512; i += 64) {
     g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.stroke();
     g.beginPath(); g.moveTo(0, i); g.lineTo(512, i); g.stroke();
   }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(ARENA_SIZE / 8, ARENA_SIZE / 8);
-  return tex;
+}
+
+function makeGridTexture() {
+  gridCanvas.width = gridCanvas.height = 512;
+  drawGrid('#1c2440', '#2e3a66');
+  gridTexture = new THREE.CanvasTexture(gridCanvas);
+  gridTexture.wrapS = gridTexture.wrapT = THREE.RepeatWrapping;
+  gridTexture.repeat.set(ARENA_SIZE / 8, ARENA_SIZE / 8);
+  return gridTexture;
+}
+
+export function applyArenaTheme(theme) {
+  drawGrid(theme.floorBase, theme.floorLine);
+  gridTexture.needsUpdate = true;
+  wallMat.color.set(theme.wall);
+  obstacleMat.color.set(theme.obstacle);
 }
 
 // Push a circle at `pos` out of any solid it overlaps (mutates pos).

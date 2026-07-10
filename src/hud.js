@@ -43,6 +43,16 @@ export function flashDamage() {
   });
 }
 
+const announceEl = document.getElementById('announce');
+
+// Big center-screen banner that fades in and out (wave changes).
+export function announce(text) {
+  announceEl.textContent = text;
+  announceEl.classList.remove('show');
+  void announceEl.offsetWidth; // restart the CSS animation
+  announceEl.classList.add('show');
+}
+
 const victoryEl = document.getElementById('victory');
 
 export function showGameOver() {

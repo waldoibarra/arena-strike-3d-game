@@ -7,10 +7,11 @@ const tmpDir = new THREE.Vector3();
 // One bot in a wave. Instances are created per wave and disposed when
 // the next wave spawns; the composition root owns the collection.
 export class Enemy {
-  // diff: stat block from difficultyFor(); spot: spawn position;
-  // initialCooldown staggers the wave's first volley.
-  constructor(scene, diff, spot, initialCooldown) {
-    this.group = buildEnemyMesh();
+  // diff: stat block from difficultyFor(); style: the theme's enemy
+  // look; spot: spawn position; initialCooldown staggers the wave's
+  // first volley.
+  constructor(scene, diff, style, spot, initialCooldown) {
+    this.group = buildEnemyMesh(style);
     scene.add(this.group);
     this.pos = new THREE.Vector3().copy(spot);
     this.group.position.set(this.pos.x, 0, this.pos.z);
@@ -97,58 +98,85 @@ export class Enemy {
   }
 }
 
-// Menace comes from silhouette and contrast: black angular armor,
-// horns and spikes, twin glowing red eyes, an exposed red core, and a
-// red glow the bot casts on the floor around it.
-function buildEnemyMesh() {
+// The bot's look is driven entirely by the theme's enemy style: round
+// pastel cyclops at low threat, black horned demon at high threat.
+// Menace comes from silhouette and contrast — angular shapes, spikes,
+// paired glowing eyes — so accessories accrue level by level.
+function buildEnemyMesh(style) {
   const g = new THREE.Group();
-  const armorMat = new THREE.MeshStandardMaterial({ color: 0x14141c, roughness: 0.35, metalness: 0.85 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x0a0a0e, roughness: 0.6, metalness: 0.5 });
-  const glowMat = new THREE.MeshStandardMaterial({ color: 0xff2a1a, emissive: 0xff1500, emissiveIntensity: 3.5 });
+  const parts = [];
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: style.body, roughness: style.round ? 0.55 : 0.35, metalness: style.round ? 0.25 : 0.85,
+  });
+  const accentMat = new THREE.MeshStandardMaterial({ color: style.accent, roughness: 0.6, metalness: 0.5 });
+  const glowMat = new THREE.MeshStandardMaterial({
+    color: style.eyeColor, emissive: style.eyeColor, emissiveIntensity: 3,
+  });
 
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.6, 1.2, 6, 14), armorMat);
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.6, 1.2, 6, 14), bodyMat);
   body.position.y = 1.25;
+  parts.push(body);
 
-  const core = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), glowMat);
-  core.position.set(0, 1.55, 0.52);
+  const head = style.round
+    ? new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 12), accentMat)
+    : new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.75, 6), accentMat);
+  head.position.y = style.round ? 2.3 : 2.45;
+  if (!style.round) head.rotation.y = Math.PI / 6;
+  parts.push(head);
 
-  const head = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.75, 6), darkMat);
-  head.position.y = 2.45;
-  head.rotation.y = Math.PI / 6;
+  if (style.eyes === 1) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), glowMat);
+    eye.position.set(0, 2.33, 0.35);
+    parts.push(eye);
+  } else {
+    const eyeGeo = new THREE.SphereGeometry(0.09, 10, 8);
+    const eyeL = new THREE.Mesh(eyeGeo, glowMat);
+    const eyeR = new THREE.Mesh(eyeGeo, glowMat);
+    eyeL.position.set(-0.16, 2.3, 0.34);
+    eyeR.position.set( 0.16, 2.3, 0.34);
+    parts.push(eyeL, eyeR);
+  }
 
-  const eyeGeo = new THREE.SphereGeometry(0.09, 10, 8);
-  const eyeL = new THREE.Mesh(eyeGeo, glowMat);
-  const eyeR = new THREE.Mesh(eyeGeo, glowMat);
-  eyeL.position.set(-0.16, 2.3, 0.34);
-  eyeR.position.set( 0.16, 2.3, 0.34);
+  if (style.horns) {
+    const hornGeo = new THREE.ConeGeometry(0.09, 0.55, 6);
+    const hornL = new THREE.Mesh(hornGeo, bodyMat);
+    const hornR = new THREE.Mesh(hornGeo, bodyMat);
+    hornL.position.set(-0.3, 2.75, 0); hornL.rotation.z =  0.5;
+    hornR.position.set( 0.3, 2.75, 0); hornR.rotation.z = -0.5;
+    parts.push(hornL, hornR);
+  }
 
-  const hornGeo = new THREE.ConeGeometry(0.09, 0.55, 6);
-  const hornL = new THREE.Mesh(hornGeo, armorMat);
-  const hornR = new THREE.Mesh(hornGeo, armorMat);
-  hornL.position.set(-0.3, 2.75, 0); hornL.rotation.z =  0.5;
-  hornR.position.set( 0.3, 2.75, 0); hornR.rotation.z = -0.5;
+  if (style.spikes) {
+    const spikeGeo = new THREE.ConeGeometry(0.14, 0.6, 6);
+    const spikeL = new THREE.Mesh(spikeGeo, bodyMat);
+    const spikeR = new THREE.Mesh(spikeGeo, bodyMat);
+    spikeL.position.set(-0.8, 2.0, 0); spikeL.rotation.z =  Math.PI / 2.3;
+    spikeR.position.set( 0.8, 2.0, 0); spikeR.rotation.z = -Math.PI / 2.3;
+    parts.push(spikeL, spikeR);
+  }
 
-  const spikeGeo = new THREE.ConeGeometry(0.14, 0.6, 6);
-  const spikeL = new THREE.Mesh(spikeGeo, armorMat);
-  const spikeR = new THREE.Mesh(spikeGeo, armorMat);
-  spikeL.position.set(-0.8, 2.0, 0); spikeL.rotation.z =  Math.PI / 2.3;
-  spikeR.position.set( 0.8, 2.0, 0); spikeR.rotation.z = -Math.PI / 2.3;
+  if (style.core) {
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), glowMat);
+    core.position.set(0, 1.55, 0.52);
+    parts.push(core);
+  }
 
   const barrelGeo = new THREE.CylinderGeometry(0.07, 0.07, 1.1, 8);
-  const barrelTop = new THREE.Mesh(barrelGeo, darkMat);
-  const barrelBot = new THREE.Mesh(barrelGeo, darkMat);
-  barrelTop.rotation.x = Math.PI / 2;
-  barrelBot.rotation.x = Math.PI / 2;
-  barrelTop.position.set(0.55, 1.62, 0.45);
-  barrelBot.position.set(0.55, 1.44, 0.45);
-  const gunHousing = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.42, 0.7), armorMat);
+  for (let i = 0; i < style.barrels; i++) {
+    const barrel = new THREE.Mesh(barrelGeo, accentMat);
+    barrel.rotation.x = Math.PI / 2;
+    barrel.position.set(0.55, 1.53 + (style.barrels === 1 ? 0 : i === 0 ? 0.09 : -0.09), 0.45);
+    parts.push(barrel);
+  }
+  const gunHousing = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.42, 0.7), bodyMat);
   gunHousing.position.set(0.55, 1.53, 0.05);
+  parts.push(gunHousing);
 
-  const glowLight = new THREE.PointLight(0xff2200, 2.5, 7);
+  const glowLight = new THREE.PointLight(style.glow, style.round ? 1.2 : 2.5, 7);
   glowLight.position.set(0, 1.6, 0.4);
   g.add(glowLight);
 
-  [body, core, head, eyeL, eyeR, hornL, hornR, spikeL, spikeR, barrelTop, barrelBot, gunHousing]
-    .forEach(m => { m.castShadow = true; g.add(m); });
+  parts.forEach(m => { m.castShadow = true; g.add(m); });
+  g.scale.setScalar(style.scale);
   return g;
 }
