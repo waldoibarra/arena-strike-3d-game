@@ -1,0 +1,12 @@
+{
+  "name": "arena-strike",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Browser 3D arena FPS — vanilla JS + Three.js, no build step",
+  "scripts": {
+    "test": "node test/smoke.js"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^24.0.0"
+  }
+}

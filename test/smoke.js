@@ -1,0 +1,71 @@
+// Headless smoke test: loads the game, plays a few seconds of it, and
+// fails on any console error. Screenshots land in test/ for eyeballing.
+// Requires a server on :8642 (use `just test`) and Google Chrome.
+
+const path = require('path');
+const puppeteer = require('puppeteer-core');
+
+const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const URL = 'http://127.0.0.1:8642/index.html';
+const shot = name => path.join(__dirname, name);
+
+(async () => {
+  const browser = await puppeteer.launch({
+    executablePath: CHROME,
+    headless: 'new',
+    args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--window-size=1280,800'],
+  });
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1280, height: 800 });
+
+  const errors = [];
+  page.on('pageerror', e => errors.push('PAGEERROR: ' + e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push('CONSOLE: ' + m.text()); });
+  page.on('requestfailed', r => errors.push('REQFAIL: ' + r.url() + ' ' + r.failure().errorText));
+
+  await page.goto(URL, { waitUntil: 'load', timeout: 30000 });
+  await new Promise(r => setTimeout(r, 2000));
+  await page.screenshot({ path: shot('shot1_start.png') });
+
+  // Walk forward, strafe, turn, and shoot
+  await page.keyboard.down('KeyW');
+  await new Promise(r => setTimeout(r, 1200));
+  await page.keyboard.up('KeyW');
+  await page.keyboard.down('KeyA');
+  await new Promise(r => setTimeout(r, 400));
+  await page.keyboard.up('KeyA');
+  await page.keyboard.down('ArrowLeft');
+  await new Promise(r => setTimeout(r, 500));
+  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.down('Space');
+  await new Promise(r => setTimeout(r, 700));
+  await page.keyboard.up('Space');
+  await new Promise(r => setTimeout(r, 500));
+  await page.screenshot({ path: shot('shot2_after_input.png') });
+
+  // Let the bot fight us for a few seconds
+  await new Promise(r => setTimeout(r, 4000));
+  await page.screenshot({ path: shot('shot3_combat.png') });
+
+  const state = await page.evaluate(() => ({
+    score: document.getElementById('score').textContent,
+    threat: document.getElementById('threat').textContent,
+    playerBar: document.getElementById('player-bar').style.width,
+    enemyBar: document.getElementById('enemy-bar').style.width,
+    canvas: !!document.querySelector('canvas'),
+  }));
+  await browser.close();
+
+  console.log('STATE:', JSON.stringify(state));
+
+  const failures = [...errors];
+  if (!state.canvas) failures.push('no <canvas> rendered');
+  if (!/^THREAT LEVEL \d+$/.test(state.threat)) failures.push('threat HUD missing: ' + state.threat);
+  if (!/^KILLS: \d+$/.test(state.score)) failures.push('kills HUD missing: ' + state.score);
+
+  if (failures.length) {
+    console.error('FAIL:\n' + failures.join('\n'));
+    process.exit(1);
+  }
+  console.log('PASS');
+})().catch(e => { console.error('FATAL:', e.message); process.exit(1); });
