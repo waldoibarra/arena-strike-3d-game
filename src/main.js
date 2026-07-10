@@ -25,8 +25,17 @@ initFireworks(scene);
 
 const player = new Player(camera);
 
+// Photo mode for screenshots and debugging, driven by query params:
+//   ?level=N    start at threat level N
+//   ?freeze=1   bots advance but hold fire
+//   ?photo=1    bots pose frozen in an arc facing the camera
+//   ?win=1      jump straight to the victory celebration
+const params = new URLSearchParams(location.search);
+const HOLD_FIRE = params.get('freeze') === '1';
+const PHOTO = params.get('photo') === '1';
+
 let state = 'playing'; // 'playing' | 'dead' | 'won'
-let level = 1;
+let level = Math.min(Math.max(parseInt(params.get('level'), 10) || 1, 1), MAX_LEVEL);
 let kills = 0;
 let enemies = [];
 let waveDiff = difficultyFor(1);
@@ -168,7 +177,9 @@ function separateEnemies() {
 }
 
 const playerFire = (origin, dir) => fireBullet(origin, dir, true, PLAYER.BULLET_DAMAGE);
-const enemyFire = (origin, dir) => fireBullet(origin, dir, false, waveDiff.bulletDamage);
+const enemyFire = HOLD_FIRE
+  ? () => {}
+  : (origin, dir) => fireBullet(origin, dir, false, waveDiff.bulletDamage);
 
 const clock = new THREE.Clock();
 
@@ -178,8 +189,10 @@ function tick() {
 
   if (state === 'playing') {
     player.update(dt, playerFire);
-    for (const e of enemies) e.update(dt, player.pos, enemyFire);
-    separateEnemies();
+    if (!PHOTO) {
+      for (const e of enemies) e.update(dt, player.pos, enemyFire);
+      separateEnemies();
+    }
     if (aliveEnemies().length === 0) {
       waveTimer -= dt;
       if (waveTimer <= 0) spawnWave();
@@ -201,6 +214,30 @@ function tick() {
   renderer.render(scene, camera);
 }
 
+// Pose the wave in an arc in front of the camera for screenshots —
+// framing must not depend on where the AI happens to wander.
+function posePhotoShot() {
+  const up = new THREE.Vector3(0, 1, 0);
+  const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+  const alive = aliveEnemies();
+  alive.forEach((e, i) => {
+    const spread = (i - (alive.length - 1) / 2) * 0.55;
+    const dist = 7 + i * 2;
+    const dir = forward.clone().applyAxisAngle(up, spread);
+    e.pos.copy(player.pos).addScaledVector(dir, dist);
+    e.pos.y = 0;
+    e.group.position.set(e.pos.x, 0, e.pos.z);
+    const toPlayer = player.pos.clone().sub(e.pos);
+    e.group.rotation.y = Math.atan2(toPlayer.x, toPlayer.z);
+  });
+}
+
 spawnWave();
 hud.setKills(kills);
+if (PHOTO) posePhotoShot();
+if (params.get('win') === '1') {
+  kills = WAVE_SIZES.reduce((a, b) => a + b, 0);
+  enemies.forEach(e => e.die()); // a real win has no bots left standing
+  win();
+}
 tick();

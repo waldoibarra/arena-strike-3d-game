@@ -20,3 +20,13 @@ test:
     trap 'kill $SERVER_PID' EXIT
     sleep 1
     node test/smoke.js
+
+# Regenerate the README screenshots in docs/
+screenshots:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    python3 -m http.server 8642 >/dev/null 2>&1 &
+    SERVER_PID=$!
+    trap 'kill $SERVER_PID' EXIT
+    sleep 1
+    node scripts/screenshots.js
