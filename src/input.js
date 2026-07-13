@@ -46,7 +46,7 @@ export function initInput({ onAnyKey, onEnter, onGamepadConnect, onMouseMove } =
     lastMouseX = e.clientX;
     lastMouseY = e.clientY;
     if (dist >= CURSOR_WAKE_PX) {
-      if (GPDEBUG) console.log(`[gpdebug] mousemove passed floor (dist=${dist.toFixed(1)}px, gamepadActive=${gamepadActive()})`);
+      if (GPDEBUG) console.log(`[gpdebug] mousemove passed floor (dist=${dist.toFixed(1)}px)`);
       onMouseMove?.();
     }
   });
@@ -79,9 +79,6 @@ let optionsEdge = false;
 
 const applyDeadzone = v => (Math.abs(v) < GAMEPAD.DEADZONE ? 0 : v);
 
-let loggedGamepadInfo = false; // GPDEBUG: log each pad's mapping/axes/buttons once, the first time it's seen
-let lastLoggedActive = null;   // GPDEBUG: only log gamepadActive() on the frame it actually flips
-
 export function pollGamepads() {
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
   const gp = pads && [...pads].find(p => p && p.connected);
@@ -99,11 +96,6 @@ export function pollGamepads() {
     return;
   }
 
-  if (GPDEBUG && !loggedGamepadInfo) {
-    loggedGamepadInfo = true;
-    console.log(`[gpdebug] gamepad seen: id="${gp.id}" mapping="${gp.mapping}" axes=${gp.axes.length} buttons=${gp.buttons.length}`);
-  }
-
   pad.strafe = applyDeadzone(gp.axes[0] ?? 0);
   pad.forward = -applyDeadzone(gp.axes[1] ?? 0);
   pad.turn = applyDeadzone(gp.axes[2] ?? 0);
@@ -112,19 +104,11 @@ export function pollGamepads() {
   const pressed = gp.buttons.map(b => !!b?.pressed);
   anyButtonEdge = pressed.some((p, i) => p && !prevPressed[i]);
   anyButton = pressed.some(Boolean);
-  if (anyButton || pad.strafe !== 0 || pad.forward !== 0 || pad.turn !== 0) {
-    lastGamepadActiveAt = performance.now();
-  }
 
   if (GPDEBUG) {
     pressed.forEach((p, i) => {
       if (p && !prevPressed[i]) console.log('[gpdebug] gamepad button pressed, index', i);
     });
-    const active = gamepadActive();
-    if (active !== lastLoggedActive) {
-      lastLoggedActive = active;
-      console.log(`[gpdebug] gamepadActive -> ${active} (strafe=${pad.strafe.toFixed(2)} forward=${pad.forward.toFixed(2)} turn=${pad.turn.toFixed(2)} anyButton=${anyButton})`);
-    }
   }
 
   const optionsPressed = !!gp.buttons[9]?.pressed;
@@ -132,33 +116,6 @@ export function pollGamepads() {
   prevOptions = optionsPressed;
 
   prevPressed = pressed;
-}
-
-// True while the connected pad has any live input (stick past its deadzone,
-// or any button held), or had some within the last GAMEPAD_ACTIVE_GRACE_MS —
-// a much stronger signal that the player is using the controller (not a
-// mouse) than filtering mousemove events ever can be. See hud.js's
-// noteGamepadActive(), which force-hides the cursor on this signal instead
-// of waiting on a mouse-idle timer that touchpad-as-mouse jitter can keep
-// resetting.
-//
-// Confirmed via a real ?gpdebug=1 trace (DualSense, Safari, standard
-// mapping): normal, brief pauses in stick/button input during otherwise-
-// active play — easing off after a shot, a beat between deliberate moves —
-// routinely exceed a couple hundred ms. A player's hand naturally rests
-// near/on a trackpad while holding a controller, so any incidental contact
-// during exactly one of those ordinary gaps slipped through as a genuine
-// "not using the gamepad" reading and woke the cursor, which then only
-// re-hid once the stick moved again — read by the player as "flickers
-// back on during controller play." Matching this to the same timescale as
-// the mouse-idle-hide window (CURSOR_IDLE_MS in hud.js) bridges normal
-// in-play pauses while still feeling responsive if the controller is set
-// down for the mouse.
-const GAMEPAD_ACTIVE_GRACE_MS = 2000;
-let lastGamepadActiveAt = -Infinity;
-
-export function gamepadActive() {
-  return performance.now() - lastGamepadActiveAt < GAMEPAD_ACTIVE_GRACE_MS;
 }
 
 // Self-clearing rising-edge check so main.js decides what "restart" means
