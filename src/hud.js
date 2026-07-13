@@ -56,7 +56,7 @@ const victoryEl = document.getElementById('victory');
 
 export function showGameOver() {
   messageEl.querySelector('h1').textContent = 'YOU DIED';
-  messageEl.style.display = 'block';
+  messageEl.style.display = 'flex';
 }
 
 export function showVictory(kills) {
