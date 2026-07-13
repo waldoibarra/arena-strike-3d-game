@@ -129,3 +129,32 @@ export function showSoundHint() {
 export function hideSoundHint() {
   soundHintEl.style.display = 'none';
 }
+
+// Auto-hides the OS mouse cursor after a period of no movement — there is
+// no clickable in-game UI, so an idle cursor sitting over the crosshair is
+// just clutter. Armed/disarmed by main.js via setCursorAutoHide(state ===
+// 'playing'); wakeCursor() is wired from input.js's raw mousemove listener.
+const CURSOR_IDLE_MS = 2000;
+let cursorAutoHide = false;
+let cursorHideTimer = null;
+
+function armCursorHideTimer() {
+  clearTimeout(cursorHideTimer);
+  cursorHideTimer = setTimeout(() => { document.body.style.cursor = 'none'; }, CURSOR_IDLE_MS);
+}
+
+export function setCursorAutoHide(enabled) {
+  if (enabled === cursorAutoHide) return;
+  cursorAutoHide = enabled;
+  if (enabled) armCursorHideTimer();
+  else {
+    clearTimeout(cursorHideTimer);
+    document.body.style.cursor = '';
+  }
+}
+
+export function wakeCursor() {
+  if (!cursorAutoHide) return;
+  document.body.style.cursor = '';
+  armCursorHideTimer();
+}

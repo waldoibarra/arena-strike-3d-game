@@ -107,6 +107,7 @@ initInput({
   onGamepadConnect: () => {
     unlock().then(() => { audioUnlocked = true; hud.hideSoundHint(); });
   },
+  onMouseMove: () => hud.wakeCursor(),
 });
 
 // Wave is already spawned (see bottom of file) so the arena looks alive
@@ -429,6 +430,7 @@ function tick() {
   try { const c = getCtx(); if (c && c.state === 'suspended') c.resume(); } catch {}
 
   syncSoundHint();
+  hud.setCursorAutoHide(state === 'playing');
 
   if (state === 'playing') {
     player.update(dt, playerFire);

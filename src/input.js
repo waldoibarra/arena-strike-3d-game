@@ -2,7 +2,7 @@
 // device-agnostic query functions. Game rules never read the DOM event
 // stream or navigator.getGamepads() directly.
 
-import { GAMEPAD } from './config.js';
+import { GAMEPAD, CURSOR_WAKE_PX } from './config.js';
 
 // Diagnostic aid for non-standard controller mappings (e.g. DualSense over
 // USB, which often reports gamepad.mapping !== 'standard' and shuffles
@@ -14,7 +14,7 @@ const keys = Object.create(null);
 
 const PREVENT_DEFAULT = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
 
-export function initInput({ onAnyKey, onEnter, onGamepadConnect } = {}) {
+export function initInput({ onAnyKey, onEnter, onGamepadConnect, onMouseMove } = {}) {
   addEventListener('keydown', e => {
     if (PREVENT_DEFAULT.has(e.code)) e.preventDefault();
     keys[e.code] = true;
@@ -29,6 +29,13 @@ export function initInput({ onAnyKey, onEnter, onGamepadConnect } = {}) {
   // DOM event even though browsers don't treat it as a "user gesture" for
   // Web Audio.  The silent-audio trick in unlock() bridges that gap.
   addEventListener('gamepadconnected', () => { onGamepadConnect?.(); });
+  // The game never reads mouse position/motion for aiming (that's WASD +
+  // arrows/right-stick) — this only feeds hud.js's cursor auto-hide. The
+  // per-event movement floor (CURSOR_WAKE_PX) filters out sub-pixel jitter
+  // from e.g. a DualSense touchpad the OS treats as a pointing device.
+  addEventListener('mousemove', e => {
+    if (Math.hypot(e.movementX ?? 0, e.movementY ?? 0) >= CURSOR_WAKE_PX) onMouseMove?.();
+  });
 }
 
 export const isDown = code => !!keys[code];

@@ -89,6 +89,15 @@ export function bossDifficulty() {
   };
 }
 
+// Minimum real mouse movement (pixels, per event) before hud.js's cursor
+// auto-hide treats it as intentional. Several controllers (DualSense's
+// touchpad in particular) are recognized by the OS as a pointing device,
+// so a thumb merely resting near it generates a steady trickle of tiny
+// mousemove jitter — without this floor that jitter keeps re-arming the
+// hide timer forever and the cursor never appears to hide during
+// controller play.
+export const CURSOR_WAKE_PX = 4;
+
 export const GAMEPAD = {
   DEADZONE: 0.15, // analog stick magnitude below this is treated as zero
   TURN_SENSITIVITY: 1.6, // multiplier applied to right-stick turn
