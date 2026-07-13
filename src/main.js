@@ -3,7 +3,7 @@
 // imports this one.
 
 import * as THREE from 'three';
-import { PLAYER, ENEMY, MAX_LEVEL, WAVE_SIZES, MAX_ACTIVE_ENEMIES, AIM, WEAPONS, BOSS, difficultyFor, bossDifficulty } from './config.js';
+import { PLAYER, ENEMY, MAX_LEVEL, WAVE_SIZES, MAX_ACTIVE_ENEMIES, AIM, WEAPONS, BOSS, NEXT_LEVEL_COUNTDOWN, difficultyFor, bossDifficulty } from './config.js';
 import { THEMES } from './themes.js';
 import { createScene } from './scene.js';
 import { buildArena, applyArenaTheme, HALF, pointInSolid } from './arena.js';
@@ -308,7 +308,7 @@ function onEnemyHit(enemy, damage) {
           spawnWeaponPickup(dropPos, nextWpn.color, nextWpn.name);
           hud.announce(`${nextWpn.name.toUpperCase()} DROPPED — GO COLLECT IT`);
         }
-        waveTimer = ENEMY.WAVE_DELAY;
+        waveTimer = NEXT_LEVEL_COUNTDOWN;
       }
     }
   }
@@ -485,9 +485,19 @@ function tick() {
       pendingSpawns--;
       spawnBatch();
     }
-    if (aliveEnemies().length === 0 && waveTimer > 0) {
+    // Inter-level breather: counts down to the next wave unless the player
+    // skips it by grabbing the dropped weapon (see weaponCollected below).
+    // Never during the boss fight — that's a straight-through fight, no gap.
+    if (aliveEnemies().length === 0 && waveTimer > 0 && !bossActive) {
       waveTimer -= dt;
-      if (waveTimer <= 0) spawnWave();
+      if (waveTimer <= 0) {
+        spawnWave();
+        hud.hideCountdown();
+      } else {
+        hud.setCountdown(Math.ceil(waveTimer));
+      }
+    } else {
+      hud.hideCountdown();
     }
     if (bossActive) {
       bossAddTimer -= dt;
@@ -510,6 +520,16 @@ function tick() {
       player.upgradeWeapon(weaponTier);
       hud.announce(`WEAPON UPGRADED — ${weaponCollected.toUpperCase()}`);
       vibrateGamepad(0.8, 150);
+      // Reward for grabbing the weapon during the inter-level countdown:
+      // start the next wave right now instead of waiting it out. Zero
+      // waveTimer immediately so the countdown block above — which already
+      // ran earlier this tick — can't also spawn a wave; next tick its
+      // guard is false anyway since aliveEnemies() is now > 0.
+      if (waveTimer > 0 && aliveEnemies().length === 0 && !bossActive) {
+        waveTimer = 0;
+        spawnWave();
+        hud.hideCountdown();
+      }
     }
     updateAimAid(dt);
   } else if (state === 'won') {

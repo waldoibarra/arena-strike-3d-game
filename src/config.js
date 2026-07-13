@@ -11,6 +11,12 @@ export const MAX_LEVEL = 5;
 export const WAVE_SIZES = [2, 3, 5, 8, 12];
 export const MAX_ACTIVE_ENEMIES = 5;
 
+// Seconds between clearing a level and the next wave spawning — gives the
+// player a breather and a window to grab the dropped weapon. Collecting
+// the weapon pickup during this gap skips the wait and starts the next
+// wave immediately (see main.js's weaponCollected handling).
+export const NEXT_LEVEL_COUNTDOWN = 10;
+
 export const PLAYER = {
   MAX_HP: 100,
   MAX_SHIELD: 50,

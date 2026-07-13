@@ -52,6 +52,20 @@ export function announce(text) {
   announceEl.classList.add('show');
 }
 
+const countdownEl = document.getElementById('countdown');
+
+// Inter-level breather shown between waves — hideCountdown() runs the
+// instant the next wave spawns, whether by timeout or by grabbing the
+// dropped weapon early (see main.js's tick()).
+export function setCountdown(seconds) {
+  countdownEl.textContent = `NEXT LEVEL IN ${seconds}`;
+  countdownEl.style.display = 'block';
+}
+
+export function hideCountdown() {
+  countdownEl.style.display = 'none';
+}
+
 const victoryEl = document.getElementById('victory');
 
 export function showGameOver() {
