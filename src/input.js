@@ -33,8 +33,18 @@ export function initInput({ onAnyKey, onEnter, onGamepadConnect, onMouseMove } =
   // arrows/right-stick) — this only feeds hud.js's cursor auto-hide. The
   // per-event movement floor (CURSOR_WAKE_PX) filters out sub-pixel jitter
   // from e.g. a DualSense touchpad the OS treats as a pointing device.
+  //
+  // Distance is computed from clientX/clientY deltas, NOT MouseEvent's own
+  // movementX/movementY — verified directly (Playwright's WebKit, the same
+  // engine Safari ships): outside Pointer Lock, WebKit always reports
+  // movementX/movementY as 0 even while the pointer visibly moves. This
+  // game never engages Pointer Lock, so on Safari that field was always
+  // zero — the wake-on-real-mouse-movement path was silently dead there.
+  let lastMouseX = null, lastMouseY = null;
   addEventListener('mousemove', e => {
-    const dist = Math.hypot(e.movementX ?? 0, e.movementY ?? 0);
+    const dist = lastMouseX === null ? 0 : Math.hypot(e.clientX - lastMouseX, e.clientY - lastMouseY);
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
     if (dist >= CURSOR_WAKE_PX) {
       if (GPDEBUG) console.log(`[gpdebug] mousemove passed floor (dist=${dist.toFixed(1)}px, gamepadActive=${gamepadActive()})`);
       onMouseMove?.();
