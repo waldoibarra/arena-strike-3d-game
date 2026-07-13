@@ -142,12 +142,19 @@ export function pollGamepads() {
 // of waiting on a mouse-idle timer that touchpad-as-mouse jitter can keep
 // resetting.
 //
-// The grace period exists because WebKit/Safari's Gamepad API is known to
-// refresh axes/buttons less consistently than Chrome's — a frame can go by
-// where navigator.getGamepads() hasn't caught up to the stick still being
-// held, which would otherwise read as "not active" for that one frame and
-// let a gamepad-driven mousemove slip through the gate in main.js.
-const GAMEPAD_ACTIVE_GRACE_MS = 250;
+// Confirmed via a real ?gpdebug=1 trace (DualSense, Safari, standard
+// mapping): normal, brief pauses in stick/button input during otherwise-
+// active play — easing off after a shot, a beat between deliberate moves —
+// routinely exceed a couple hundred ms. A player's hand naturally rests
+// near/on a trackpad while holding a controller, so any incidental contact
+// during exactly one of those ordinary gaps slipped through as a genuine
+// "not using the gamepad" reading and woke the cursor, which then only
+// re-hid once the stick moved again — read by the player as "flickers
+// back on during controller play." Matching this to the same timescale as
+// the mouse-idle-hide window (CURSOR_IDLE_MS in hud.js) bridges normal
+// in-play pauses while still feeling responsive if the controller is set
+// down for the mouse.
+const GAMEPAD_ACTIVE_GRACE_MS = 2000;
 let lastGamepadActiveAt = -Infinity;
 
 export function gamepadActive() {
