@@ -23,7 +23,7 @@ initBullets(scene);
 initPickups(scene);
 initFireworks(scene);
 
-const player = new Player(camera);
+const player = new Player(camera, scene);
 
 // Photo mode for screenshots and debugging, driven by query params:
 //   ?level=N    start at threat level N

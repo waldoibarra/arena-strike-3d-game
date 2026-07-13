@@ -4,8 +4,9 @@ import { HALF, collideCircle } from './arena.js';
 import { moveAxis, turnAxis, firing } from './input.js';
 
 export class Player {
-  constructor(camera) {
+  constructor(camera, scene) {
     this.camera = camera;
+    this.scene = scene;
     this.pos = new THREE.Vector3();
     this.weaponTier = 0;
     this.viewmodel = null;
@@ -58,7 +59,7 @@ export class Player {
 
   buildViewmodel() {
     if (this.viewmodel) {
-      this.camera.remove(this.viewmodel);
+      this.scene.remove(this.viewmodel);
       this.viewmodel.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
     }
     const wpn = WEAPONS[this.weaponTier];
@@ -115,8 +116,19 @@ export class Player {
     glow.position.set(0.22, -0.12, -0.90);
     g.add(glow);
 
+    // Disable frustum culling — the viewmodel follows the camera closely
+    g.traverse(o => { o.frustumCulled = false; });
+
     this.viewmodel = g;
-    this.camera.add(g);
+    this.scene.add(g);
+    this.syncViewmodel();
+  }
+
+  syncViewmodel() {
+    if (!this.viewmodel) return;
+    // Place the viewmodel at the camera position, rotated by yaw
+    this.viewmodel.position.copy(this.camera.position);
+    this.viewmodel.rotation.set(0, this.yaw, 0);
   }
 
   upgradeWeapon(tier) {
@@ -136,5 +148,6 @@ export class Player {
   syncCamera() {
     this.camera.position.copy(this.pos);
     this.camera.rotation.set(0, this.yaw, 0);
+    this.syncViewmodel();
   }
 }
