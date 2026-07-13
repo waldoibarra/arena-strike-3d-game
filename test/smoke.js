@@ -1,30 +1,41 @@
 // Headless smoke test: loads the game, plays a few seconds of it, and
 // fails on any console error. Screenshots land in test/ for eyeballing.
-// Requires a server on :8642 (use `just test`); puppeteer bundles its
-// own Chrome, so no system browser is needed.
+// Requires a server on :8642 (use `just test`); playwright bundles its
+// own Chromium, so no system browser is needed.
 
 const path = require('path');
-const puppeteer = require('puppeteer');
+const { chromium } = require('playwright');
 
 const URL = 'http://127.0.0.1:8642/index.html';
 const shot = name => path.join(__dirname, name);
 
+// Screenshot capture is best-effort: on some machines, software-GL
+// readback under load can stall the CDP screenshot pipeline. A stalled
+// screenshot must never hang the whole run — time it out and continue.
+async function safeScreenshot(page, filePath) {
+  try {
+    await page.screenshot({ path: filePath, timeout: 8000 });
+  } catch (e) {
+    console.warn('WARN: screenshot failed (' + filePath + '): ' + e.message);
+  }
+}
+
 (async () => {
-  const browser = await puppeteer.launch({
-    headless: 'new',
-    args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--window-size=1280,800'],
+  const browser = await chromium.launch({
+    headless: true,
+    args: ['--use-angle=swiftshader', '--window-size=1280,800'],
   });
   const page = await browser.newPage();
-  await page.setViewport({ width: 1280, height: 800 });
+  await page.setViewportSize({ width: 1280, height: 800 });
 
   const errors = [];
   page.on('pageerror', e => errors.push('PAGEERROR: ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push('CONSOLE: ' + m.text()); });
-  page.on('requestfailed', r => errors.push('REQFAIL: ' + r.url() + ' ' + r.failure().errorText));
+  page.on('requestfailed', r => errors.push('REQFAIL: ' + r.url() + ' ' + (r.failure()?.errorText ?? 'unknown error')));
 
   await page.goto(URL, { waitUntil: 'load', timeout: 30000 });
   await new Promise(r => setTimeout(r, 2000));
-  await page.screenshot({ path: shot('shot1_start.png') });
+  await safeScreenshot(page, shot('shot1_start.png'));
 
   // Walk forward, strafe, turn, and shoot
   await page.keyboard.down('KeyW');
@@ -40,11 +51,11 @@ const shot = name => path.join(__dirname, name);
   await new Promise(r => setTimeout(r, 700));
   await page.keyboard.up('Space');
   await new Promise(r => setTimeout(r, 500));
-  await page.screenshot({ path: shot('shot2_after_input.png') });
+  await safeScreenshot(page, shot('shot2_after_input.png'));
 
   // Let the bot fight us for a few seconds
   await new Promise(r => setTimeout(r, 4000));
-  await page.screenshot({ path: shot('shot3_combat.png') });
+  await safeScreenshot(page, shot('shot3_combat.png'));
 
   const state = await page.evaluate(() => ({
     score: document.getElementById('score').textContent,

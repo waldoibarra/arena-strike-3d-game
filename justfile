@@ -2,7 +2,8 @@
 default:
     @just --list
 
-# Install dev tooling (the game itself has no dependencies — Three.js loads from CDN)
+# Install dev tooling (the game itself has no dependencies — Three.js loads from CDN);
+# postinstall fetches Playwright's bundled Chromium (no system browser needed)
 install:
     npm install
 
@@ -10,7 +11,7 @@ install:
 run:
     python3 -m http.server 8642
 
-# Play the game in headless Chrome, screenshot it, fail on console errors
+# Play the game in headless Chromium, screenshot it, fail on console errors
 test:
     #!/usr/bin/env bash
     set -euo pipefail

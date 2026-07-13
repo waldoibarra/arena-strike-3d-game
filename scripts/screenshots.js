@@ -4,7 +4,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const puppeteer = require('puppeteer');
+const { chromium } = require('playwright');
 
 const BASE = 'http://127.0.0.1:8642/index.html';
 const DOCS = path.join(__dirname, '..', 'docs');
@@ -21,17 +21,17 @@ const SHOTS = [
 
 (async () => {
   fs.mkdirSync(DOCS, { recursive: true });
-  const browser = await puppeteer.launch({
-    headless: 'new',
-    args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--window-size=1280,720'],
+  const browser = await chromium.launch({
+    headless: true,
+    args: ['--use-angle=swiftshader', '--window-size=1280,720'],
   });
   const page = await browser.newPage();
-  await page.setViewport({ width: 1280, height: 720 });
+  await page.setViewportSize({ width: 1280, height: 720 });
 
   for (const { file, query, wait } of SHOTS) {
     await page.goto(BASE + query, { waitUntil: 'load', timeout: 30000 });
     await new Promise(r => setTimeout(r, wait));
-    await page.screenshot({ path: path.join(DOCS, file) });
+    await page.screenshot({ path: path.join(DOCS, file), timeout: 8000 });
     console.log('captured', file);
   }
 
