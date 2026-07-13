@@ -161,8 +161,10 @@ function armCursorHideTimer() {
 export function setCursorAutoHide(enabled) {
   if (enabled === cursorAutoHide) return;
   cursorAutoHide = enabled;
-  if (enabled) armCursorHideTimer();
-  else {
+  if (enabled) {
+    if (GPDEBUG) console.log('[gpdebug] cursor auto-hide ARMED (idle timer started)');
+    armCursorHideTimer();
+  } else {
     clearTimeout(cursorHideTimer);
     setCursorStyle('', 'auto-hide disabled');
   }

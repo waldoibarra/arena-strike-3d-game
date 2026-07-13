@@ -79,6 +79,9 @@ let optionsEdge = false;
 
 const applyDeadzone = v => (Math.abs(v) < GAMEPAD.DEADZONE ? 0 : v);
 
+let loggedGamepadInfo = false; // GPDEBUG: log each pad's mapping/axes/buttons once, the first time it's seen
+let lastLoggedActive = null;   // GPDEBUG: only log gamepadActive() on the frame it actually flips
+
 export function pollGamepads() {
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
   const gp = pads && [...pads].find(p => p && p.connected);
@@ -94,6 +97,11 @@ export function pollGamepads() {
     prevOptions = false;
     optionsEdge = false;
     return;
+  }
+
+  if (GPDEBUG && !loggedGamepadInfo) {
+    loggedGamepadInfo = true;
+    console.log(`[gpdebug] gamepad seen: id="${gp.id}" mapping="${gp.mapping}" axes=${gp.axes.length} buttons=${gp.buttons.length}`);
   }
 
   pad.strafe = applyDeadzone(gp.axes[0] ?? 0);
@@ -112,6 +120,11 @@ export function pollGamepads() {
     pressed.forEach((p, i) => {
       if (p && !prevPressed[i]) console.log('[gpdebug] gamepad button pressed, index', i);
     });
+    const active = gamepadActive();
+    if (active !== lastLoggedActive) {
+      lastLoggedActive = active;
+      console.log(`[gpdebug] gamepadActive -> ${active} (strafe=${pad.strafe.toFixed(2)} forward=${pad.forward.toFixed(2)} turn=${pad.turn.toFixed(2)} anyButton=${anyButton})`);
+    }
   }
 
   const optionsPressed = !!gp.buttons[9]?.pressed;
