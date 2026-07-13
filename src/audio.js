@@ -32,7 +32,11 @@ export function getCtx() {
 }
 
 const PRESETS = {
-  shoot:      { wave: 'square',   f0: 880, f1: 220,  dur: 0.09, vol: 0.06 },
+  shoot0:     { wave: 'square',   f0: 880, f1: 220,  dur: 0.09, vol: 0.06 },
+  shoot1:     { wave: 'sawtooth', f0: 660, f1: 330,  dur: 0.08, vol: 0.06 },
+  shoot2:     { wave: 'sine',     f0: 220, f1: 55,   dur: 0.15, vol: 0.09 },
+  shoot3:     { wave: 'sawtooth', f0: 1200, f1: 200, dur: 0.06, vol: 0.05 },
+  shoot4:     { wave: 'square',   f0: 440, f1: 60,   dur: 0.18, vol: 0.10 },
   enemyShoot: { wave: 'sawtooth', f0: 440, f1: 110,  dur: 0.12, vol: 0.05 },
   hit:        { wave: 'triangle', f0: 220, f1: 60,   dur: 0.15, vol: 0.10 },
   kill:       { wave: 'square',   f0: 523, f1: 1046, dur: 0.25, vol: 0.08 },

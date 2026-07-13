@@ -64,24 +64,16 @@ export const AIM = {
 };
 
 // Weapon tiers — one per campaign level. The player starts at tier 0
-// (Pistol) and upgrades by collecting a weapon pickup each new level.
-// Damage, fire rate, and bullet speed all improve; the viewmodel swaps
-// appearance to match.
+// (Pistol) and upgrades by collecting a weapon pickup after each level.
+// Each tier has distinct damage, fire rate, bullet speed/size, color,
+// and a dedicated fire sound preset.
 export const WEAPONS = [
-  { name: 'Pistol',        damage: 10, fireCooldown: 0.28, bulletSpeed: 42,  color: 0x66ffcc, bulletColor: 0x66ffcc },
-  { name: 'Pulse Rifle',   damage: 15, fireCooldown: 0.22, bulletSpeed: 55,  color: 0x44ccff, bulletColor: 0x44ccff },
-  { name: 'Plasma Cannon', damage: 20, fireCooldown: 0.18, bulletSpeed: 65,  color: 0xcc66ff, bulletColor: 0xcc66ff },
-  { name: 'Rail Gun',      damage: 30, fireCooldown: 0.15, bulletSpeed: 80,  color: 0xffcc44, bulletColor: 0xffcc44 },
-  { name: 'Nova Blaster',  damage: 40, fireCooldown: 0.12, bulletSpeed: 100, color: 0xff4444, bulletColor: 0xff4444 },
+  { name: 'Pistol',        damage: 10, fireCooldown: 0.28, bulletSpeed: 42,  bulletSize: 0.08, color: 0x66ffcc, bulletColor: 0x66ffcc, fireSound: 'shoot0' },
+  { name: 'Pulse Rifle',   damage: 15, fireCooldown: 0.22, bulletSpeed: 55,  bulletSize: 0.10, color: 0x44ccff, bulletColor: 0x44ccff, fireSound: 'shoot1' },
+  { name: 'Plasma Cannon', damage: 20, fireCooldown: 0.18, bulletSpeed: 65,  bulletSize: 0.16, color: 0xcc66ff, bulletColor: 0xcc66ff, fireSound: 'shoot2' },
+  { name: 'Rail Gun',      damage: 30, fireCooldown: 0.15, bulletSpeed: 80,  bulletSize: 0.06, color: 0xffcc44, bulletColor: 0xffcc44, fireSound: 'shoot3' },
+  { name: 'Nova Blaster',  damage: 40, fireCooldown: 0.12, bulletSpeed: 100, bulletSize: 0.20, color: 0xff4444, bulletColor: 0xff4444, fireSound: 'shoot4' },
 ];
-
-// Random weapon pickups appear on the ground during play — the player
-// walks over them to upgrade. PICKUP_INTERVAL is the range in seconds
-// between spawns (uniform random).
-export const WEAPON_PICKUP = {
-  INTERVAL_MIN: 12,
-  INTERVAL_MAX: 25,
-};
 
 export const BULLET = {
   SPEED: 42,

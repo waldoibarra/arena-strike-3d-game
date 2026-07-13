@@ -3,7 +3,7 @@
 // imports this one.
 
 import * as THREE from 'three';
-import { PLAYER, ENEMY, MAX_LEVEL, WAVE_SIZES, AIM, WEAPONS, WEAPON_PICKUP, difficultyFor } from './config.js';
+import { PLAYER, ENEMY, MAX_LEVEL, WAVE_SIZES, AIM, WEAPONS, difficultyFor } from './config.js';
 import { THEMES } from './themes.js';
 import { createScene } from './scene.js';
 import { buildArena, applyArenaTheme, HALF } from './arena.js';
@@ -47,7 +47,6 @@ let orbitAngle = 0;  // victory camera sweep
 let burstTimer = 0;  // victory fireworks cadence
 let audioUnlocked = false; // true once a real gesture has started the AudioContext
 let weaponTier = 0;        // index into WEAPONS — upgrades on pickup
-let weaponPickupTimer = 0; // countdown to next random weapon pickup spawn
 // Guards against the same Enter keydown both starting the game (via
 // onAnyKey, which fires before onEnter for every key) and immediately
 // pausing it (via onEnter's 'playing' branch) in the same event. Cleared
@@ -138,8 +137,6 @@ function restart() {
   level = 1;
   kills = 0;
   weaponTier = 0;
-  weaponPickupTimer = WEAPON_PICKUP.INTERVAL_MIN +
-    Math.random() * (WEAPON_PICKUP.INTERVAL_MAX - WEAPON_PICKUP.INTERVAL_MIN);
   player.reset();
   clearBullets();
   clearPickups();
@@ -195,6 +192,16 @@ function onEnemyHit(enemy, damage) {
         win();
       } else {
         level++;
+        // Spawn weapon pickup in the center of the arena
+        if (weaponTier < WEAPONS.length - 1) {
+          const nextWpn = WEAPONS[weaponTier + 1];
+          spawnWeaponPickup(
+            new THREE.Vector3(0, 0, 0),
+            nextWpn.color,
+            nextWpn.name,
+          );
+          hud.announce(`${nextWpn.name.toUpperCase()} DROPPED — GO COLLECT IT`);
+        }
         waveTimer = ENEMY.WAVE_DELAY;
       }
     }
@@ -269,7 +276,7 @@ function updateAimAid(dt) {
 
 const playerFire = (origin, dir) => {
   const wpn = WEAPONS[weaponTier];
-  fireBullet(origin, dir, true, wpn.damage, wpn.bulletSpeed, wpn.bulletColor);
+  fireBullet(origin, dir, true, wpn.damage, wpn.bulletSpeed, wpn.bulletColor, wpn.bulletSize, wpn.fireSound);
 };
 const enemyFire = HOLD_FIRE
   ? () => {}
@@ -318,28 +325,12 @@ function tick() {
       waveTimer -= dt;
       if (waveTimer <= 0) spawnWave();
     }
-    // Random weapon pickups — appear on the ground periodically
-    if (weaponTier < WEAPONS.length - 1) {
-      weaponPickupTimer -= dt;
-      if (weaponPickupTimer <= 0) {
-        weaponPickupTimer = WEAPON_PICKUP.INTERVAL_MIN +
-          Math.random() * (WEAPON_PICKUP.INTERVAL_MAX - WEAPON_PICKUP.INTERVAL_MIN);
-        const nextTier = weaponTier + 1;
-        const offset = new THREE.Vector3(
-          (Math.random() - 0.5) * 20, 0, (Math.random() - 0.5) * 20
-        );
-        const dropPos = player.pos.clone().add(offset);
-        dropPos.x = Math.max(-HALF + 3, Math.min(HALF - 3, dropPos.x));
-        dropPos.z = Math.max(-HALF + 3, Math.min(HALF - 3, dropPos.z));
-        spawnWeaponPickup(dropPos, WEAPONS[nextTier].color);
-      }
-    }
     const { healed, weaponCollected } = updatePickups(dt, player.pos);
     if (healed > 0) player.hp = Math.min(PLAYER.MAX_HP, player.hp + healed);
     if (weaponCollected) {
       weaponTier = Math.min(weaponTier + 1, WEAPONS.length - 1);
       player.upgradeWeapon(weaponTier);
-      hud.announce(`WEAPON UPGRADED — ${WEAPONS[weaponTier].name.toUpperCase()}`);
+      hud.announce(`WEAPON UPGRADED — ${weaponCollected.toUpperCase()}`);
     }
     updateAimAid(dt);
   } else if (state === 'won') {
