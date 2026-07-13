@@ -7,7 +7,7 @@ import { PLAYER, ENEMY, MAX_LEVEL, WAVE_SIZES, MAX_ACTIVE_ENEMIES, AIM, WEAPONS,
 import { THEMES } from './themes.js';
 import { createScene } from './scene.js';
 import { buildArena, applyArenaTheme, HALF, pointInSolid } from './arena.js';
-import { initInput, pollGamepads, consumeAnyPadPress, consumeOptionsPress, turnAxis, vibrateGamepad } from './input.js';
+import { initInput, pollGamepads, consumeAnyPadPress, consumeOptionsPress, turnAxis, vibrateGamepad, gamepadActive } from './input.js';
 import { initAudio, unlock, playSound, getCtx } from './audio.js';
 import { setMusicLevel, stopMusic, ensureMusic, playFanfare, playDefeat } from './music.js';
 import { Player } from './player.js';
@@ -450,6 +450,7 @@ function tick() {
   justStarted = false;
 
   pollGamepads();
+  if (gamepadActive()) hud.noteGamepadActive();
   // Any newly pressed pad button starts the game from the menu, or
   // restarts after game over — mapping agnostic (any button, not a fixed
   // index), so it works no matter how the controller enumerates buttons.

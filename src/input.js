@@ -104,6 +104,16 @@ export function pollGamepads() {
   prevPressed = pressed;
 }
 
+// True while the connected pad has any live input (stick past its deadzone,
+// or any button held) — a much stronger signal that the player is using the
+// controller (not a mouse) than filtering mousemove events ever can be. See
+// hud.js's noteGamepadActive(), which force-hides the cursor on this signal
+// instead of waiting on a mouse-idle timer that touchpad-as-mouse jitter can
+// keep resetting.
+export function gamepadActive() {
+  return anyButton || pad.strafe !== 0 || pad.forward !== 0 || pad.turn !== 0;
+}
+
 // Self-clearing rising-edge check so main.js decides what "restart" means
 // without input.js needing to know about game state or button mapping.
 export function consumeAnyPadPress() {

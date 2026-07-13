@@ -158,3 +158,17 @@ export function wakeCursor() {
   document.body.style.cursor = '';
   armCursorHideTimer();
 }
+
+// Live gamepad input (stick past its deadzone, any button held) is a far
+// stronger "not using a mouse" signal than any mousemove filter can be: a
+// DualSense's touchpad is recognized by the OS as a pointing device, and an
+// actively-playing thumb can drift it by more than a few pixels — enough to
+// pass a movement-magnitude filter and keep re-arming the idle timer, so the
+// cursor would never actually go idle during real controller play. Forcing
+// it hidden immediately on every frame of real pad input sidesteps that
+// entirely: at most a single frame's flicker before the next poll re-hides it.
+export function noteGamepadActive() {
+  if (!cursorAutoHide) return;
+  clearTimeout(cursorHideTimer);
+  document.body.style.cursor = 'none';
+}
