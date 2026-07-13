@@ -154,6 +154,7 @@ function win() {
   orbitAngle = Math.atan2(player.pos.x, player.pos.z);
   burstTimer = 0;
   hud.showVictory(kills);
+  vibrateGamepad(1.0, 2000);
 }
 
 // Victory lap: the camera sweeps around the arena while fireworks pop.
@@ -330,11 +331,15 @@ function tick() {
       if (waveTimer <= 0) spawnWave();
     }
     const { healed, weaponCollected } = updatePickups(dt, player.pos);
-    if (healed > 0) player.hp = Math.min(PLAYER.MAX_HP, player.hp + healed);
+    if (healed > 0) {
+      player.hp = Math.min(PLAYER.MAX_HP, player.hp + healed);
+      vibrateGamepad(0.5, 100);
+    }
     if (weaponCollected) {
       weaponTier = Math.min(weaponTier + 1, WEAPONS.length - 1);
       player.upgradeWeapon(weaponTier);
       hud.announce(`WEAPON UPGRADED — ${weaponCollected.toUpperCase()}`);
+      vibrateGamepad(0.8, 150);
     }
     updateAimAid(dt);
   } else if (state === 'won') {
