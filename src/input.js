@@ -90,6 +90,9 @@ export function pollGamepads() {
   const pressed = gp.buttons.map(b => !!b?.pressed);
   anyButtonEdge = pressed.some((p, i) => p && !prevPressed[i]);
   anyButton = pressed.some(Boolean);
+  if (anyButton || pad.strafe !== 0 || pad.forward !== 0 || pad.turn !== 0) {
+    lastGamepadActiveAt = performance.now();
+  }
 
   if (GPDEBUG) {
     pressed.forEach((p, i) => {
@@ -105,13 +108,23 @@ export function pollGamepads() {
 }
 
 // True while the connected pad has any live input (stick past its deadzone,
-// or any button held) — a much stronger signal that the player is using the
-// controller (not a mouse) than filtering mousemove events ever can be. See
-// hud.js's noteGamepadActive(), which force-hides the cursor on this signal
-// instead of waiting on a mouse-idle timer that touchpad-as-mouse jitter can
-// keep resetting.
+// or any button held), or had some within the last GAMEPAD_ACTIVE_GRACE_MS —
+// a much stronger signal that the player is using the controller (not a
+// mouse) than filtering mousemove events ever can be. See hud.js's
+// noteGamepadActive(), which force-hides the cursor on this signal instead
+// of waiting on a mouse-idle timer that touchpad-as-mouse jitter can keep
+// resetting.
+//
+// The grace period exists because WebKit/Safari's Gamepad API is known to
+// refresh axes/buttons less consistently than Chrome's — a frame can go by
+// where navigator.getGamepads() hasn't caught up to the stick still being
+// held, which would otherwise read as "not active" for that one frame and
+// let a gamepad-driven mousemove slip through the gate in main.js.
+const GAMEPAD_ACTIVE_GRACE_MS = 250;
+let lastGamepadActiveAt = -Infinity;
+
 export function gamepadActive() {
-  return anyButton || pad.strafe !== 0 || pad.forward !== 0 || pad.turn !== 0;
+  return performance.now() - lastGamepadActiveAt < GAMEPAD_ACTIVE_GRACE_MS;
 }
 
 // Self-clearing rising-edge check so main.js decides what "restart" means
