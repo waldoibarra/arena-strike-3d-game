@@ -49,8 +49,8 @@ const shot = name => path.join(__dirname, name);
   const state = await page.evaluate(() => ({
     score: document.getElementById('score').textContent,
     threat: document.getElementById('threat').textContent,
+    enemiesLeft: document.getElementById('enemies-left').textContent,
     playerBar: document.getElementById('player-bar').style.width,
-    enemyBar: document.getElementById('enemy-bar').style.width,
     canvas: !!document.querySelector('canvas'),
   }));
   await browser.close();

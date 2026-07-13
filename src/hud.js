@@ -2,7 +2,6 @@
 // here; this module decides how they look.
 
 const playerBar = document.getElementById('player-bar');
-const enemyBar = document.getElementById('enemy-bar');
 const scoreEl = document.getElementById('score');
 const flashEl = document.getElementById('damage-flash');
 const messageEl = document.getElementById('message');
@@ -10,9 +9,8 @@ const hintEl = document.getElementById('controls-hint');
 
 setTimeout(() => { hintEl.style.opacity = '0'; }, 6000);
 
-export function updateBars(playerFrac, enemyFrac) {
+export function updateBars(playerFrac) {
   playerBar.style.width = Math.max(0, playerFrac * 100) + '%';
-  enemyBar.style.width = Math.max(0, enemyFrac * 100) + '%';
 }
 
 export function setKills(n) {
@@ -28,10 +26,10 @@ export function setThreat(level, maxLevel) {
   threatEl.style.color = `hsl(${hue}, 100%, 60%)`;
 }
 
-const enemyLabelEl = document.getElementById('enemy-label');
+const enemiesLeftEl = document.getElementById('enemies-left');
 
 export function setEnemyCount(alive) {
-  enemyLabelEl.textContent = alive > 1 ? `ENEMY BOTS ×${alive}` : 'ENEMY BOT';
+  enemiesLeftEl.textContent = `ENEMIES LEFT: ${alive}`;
 }
 
 export function flashDamage() {

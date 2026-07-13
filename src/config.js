@@ -8,7 +8,7 @@ export const EYE_HEIGHT = 1.7;
 // The campaign: clear all MAX_LEVEL waves to win. WAVE_SIZES[level-1]
 // is how many bots spawn at that threat level.
 export const MAX_LEVEL = 5;
-export const WAVE_SIZES = [1, 1, 2, 2, 3];
+export const WAVE_SIZES = [2, 3, 5, 8, 12];
 
 export const PLAYER = {
   MAX_HP: 100,
@@ -31,18 +31,18 @@ export const ENEMY = {
   PREFERRED_RANGE: 14,
   MAX_SHOOT_RANGE: 35,
   AIM_SPREAD: 0.09, // radians of inaccuracy
-  WAVE_DELAY: 2.5,  // seconds between clearing a wave and the next one
+  WAVE_DELAY: 3.0,  // seconds between clearing a wave and the next one
 };
 
 export function difficultyFor(level) {
   const t = level - 1;
   return {
     level,
-    speed: ENEMY.SPEED + 0.6 * t,
-    fireCooldown: ENEMY.FIRE_COOLDOWN * Math.pow(0.86, t),
-    bulletDamage: ENEMY.BULLET_DAMAGE + 3 * t,
-    aimSpread: ENEMY.AIM_SPREAD * Math.pow(0.85, t),
-    maxHp: ENEMY.MAX_HP + 15 * t,
+    speed: ENEMY.SPEED + 0.7 * t,
+    fireCooldown: ENEMY.FIRE_COOLDOWN * Math.pow(0.82, t),
+    bulletDamage: ENEMY.BULLET_DAMAGE + 5 * t,
+    aimSpread: ENEMY.AIM_SPREAD * Math.pow(0.82, t),
+    maxHp: ENEMY.MAX_HP + 25 * t,
   };
 }
 

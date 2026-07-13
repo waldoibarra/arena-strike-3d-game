@@ -56,10 +56,21 @@ let justStarted = false;
 const FIREWORK_COLORS = [0xffd24d, 0xff5c5c, 0x66ff99, 0x5cb8ff, 0xd98cff, 0xffffff];
 
 const SPAWN_SPOTS = [
+  // Corners
   new THREE.Vector3(-HALF + 6, 0, -HALF + 6),
   new THREE.Vector3( HALF - 6, 0, -HALF + 6),
   new THREE.Vector3(-HALF + 6, 0,  HALF - 6),
   new THREE.Vector3( HALF - 6, 0,  HALF - 6),
+  // Mid-edges
+  new THREE.Vector3(0, 0, -HALF + 6),
+  new THREE.Vector3(0, 0,  HALF - 6),
+  new THREE.Vector3(-HALF + 6, 0, 0),
+  new THREE.Vector3( HALF - 6, 0, 0),
+  // Inner ring
+  new THREE.Vector3(-12, 0, -12),
+  new THREE.Vector3( 12, 0, -12),
+  new THREE.Vector3(-12, 0,  12),
+  new THREE.Vector3( 12, 0,  12),
 ];
 
 initInput({
@@ -113,14 +124,15 @@ function togglePause() {
 
 function spawnWave() {
   for (const e of enemies) e.dispose();
+  enemies = [];
   waveDiff = difficultyFor(level);
   const theme = THEMES[level - 1];
   setTheme(theme);
   applyArenaTheme(theme);
   const count = WAVE_SIZES[level - 1];
-  // Spawn at the corners furthest from the player, staggering the
-  // first shots so a wave never fires a single synchronized volley.
+  const MIN_SPAWN_DIST = 15;
   const spots = [...SPAWN_SPOTS]
+    .filter(s => s.distanceTo(player.pos) >= MIN_SPAWN_DIST)
     .sort((a, b) => b.distanceTo(player.pos) - a.distanceTo(player.pos))
     .slice(0, count);
   enemies = spots.map((spot, i) => new Enemy(scene, waveDiff, theme.enemy, spot, 1.5 + i * 0.6));
@@ -179,6 +191,7 @@ function updateVictory(dt) {
 
 function onEnemyHit(enemy, damage) {
   enemy.hp -= damage;
+  enemy.updateHealthBar();
   playSound('hit');
   if (enemy.hp <= 0) {
     enemy.die();
@@ -193,15 +206,12 @@ function onEnemyHit(enemy, damage) {
         win();
       } else {
         level++;
-        // Spawn weapon pickup in the center of the arena
+        // Spawn weapon pickup at the center of the arena
         if (weaponTier < WEAPONS.length - 1) {
           const nextWpn = WEAPONS[weaponTier + 1];
-          const offset = new THREE.Vector3(
-            (Math.random() - 0.5) * 10, 0, (Math.random() - 0.5) * 10
+          const dropPos = new THREE.Vector3(
+            (Math.random() - 0.5) * 8, 0, (Math.random() - 0.5) * 8
           );
-          const dropPos = player.pos.clone().add(offset);
-          dropPos.x = Math.max(-HALF + 3, Math.min(HALF - 3, dropPos.x));
-          dropPos.z = Math.max(-HALF + 3, Math.min(HALF - 3, dropPos.z));
           spawnWeaponPickup(dropPos, nextWpn.color, nextWpn.name);
           hud.announce(`${nextWpn.name.toUpperCase()} DROPPED — GO COLLECT IT`);
         }
@@ -326,7 +336,7 @@ function tick() {
       for (const e of enemies) e.update(dt, player.pos, enemyFire);
       separateEnemies();
     }
-    if (aliveEnemies().length === 0) {
+    if (aliveEnemies().length === 0 && waveTimer > 0) {
       waveTimer -= dt;
       if (waveTimer <= 0) spawnWave();
     }
@@ -349,11 +359,7 @@ function tick() {
   updateBullets(dt, { enemies, player, playerVulnerable: state === 'playing', onEnemyHit, onPlayerHit });
   updateFireworks(dt);
 
-  const alive = aliveEnemies();
-  const waveFrac = alive.length
-    ? alive.reduce((sum, e) => sum + e.hp, 0) / (alive.length * waveDiff.maxHp)
-    : 0;
-  hud.updateBars(player.hp / PLAYER.MAX_HP, waveFrac);
+  hud.updateBars(player.hp / PLAYER.MAX_HP);
   renderer.render(scene, camera);
 }
 

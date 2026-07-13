@@ -4,6 +4,32 @@ import { collideCircle, pointInSolid, lineBlocked } from './arena.js';
 
 const tmpDir = new THREE.Vector3();
 
+const BAR_W = 128, BAR_H = 14;
+
+function makeHealthBarSprite() {
+  const canvas = document.createElement('canvas');
+  canvas.width = BAR_W;
+  canvas.height = BAR_H;
+  const tex = new THREE.CanvasTexture(canvas);
+  const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(0.8, 0.12, 1);
+  sprite._barCtx = canvas.getContext('2d');
+  sprite._barTex = tex;
+  return sprite;
+}
+
+function updateHealthBarSprite(sprite, frac) {
+  const ctx = sprite._barCtx;
+  const tex = sprite._barTex;
+  ctx.clearRect(0, 0, BAR_W, BAR_H);
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillRect(0, 0, BAR_W, BAR_H);
+  ctx.fillStyle = frac > 0.5 ? '#2ecc40' : frac > 0.25 ? '#ff851b' : '#ff4136';
+  ctx.fillRect(1, 1, (BAR_W - 2) * Math.max(0, frac), BAR_H - 2);
+  tex.needsUpdate = true;
+}
+
 // One bot in a wave. Instances are created per wave and disposed when
 // the next wave spawns; the composition root owns the collection.
 export class Enemy {
@@ -17,15 +43,26 @@ export class Enemy {
     this.group.position.set(this.pos.x, 0, this.pos.z);
     this.diff = diff;
     this.hp = diff.maxHp;
+    this.maxHp = diff.maxHp;
     this.alive = true;
     this.cooldown = initialCooldown;
     this.strafeDir = Math.random() < 0.5 ? 1 : -1;
     this.strafeTimer = 0;
+
+    // Per-enemy health bar sprite above the bot.
+    this.barSprite = makeHealthBarSprite();
+    this.barSprite.position.y = ENEMY.HIT_HEIGHT + 0.3;
+    this.group.add(this.barSprite);
+    updateHealthBarSprite(this.barSprite, 1);
   }
 
   die() {
     this.alive = false;
     this.group.visible = false;
+  }
+
+  updateHealthBar() {
+    if (this.barSprite) updateHealthBarSprite(this.barSprite, this.hp / this.maxHp);
   }
 
   dispose() {

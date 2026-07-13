@@ -22,16 +22,13 @@ canvas { display: block; }
   background: rgba(0,0,0,0.5); overflow: hidden;
 }
 #player-bar-wrap { left: 24px; }
-#enemy-bar-wrap  { right: 24px; }
 .bar { height: 100%; width: 100%; transition: width 0.15s ease; }
 #player-bar { background: linear-gradient(90deg, #1fd65f, #6cf59a); }
-#enemy-bar  { background: linear-gradient(90deg, #e6382e, #ff8a5c); }
 .bar-label {
   position: absolute; bottom: 50px; color: #fff; font-size: 13px;
   letter-spacing: 1px; text-shadow: 0 1px 3px #000;
 }
 #player-label { left: 26px; }
-#enemy-label  { right: 26px; }
 
 #score {
   position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
@@ -39,8 +36,14 @@ canvas { display: block; }
   text-shadow: 0 2px 4px #000;
 }
 
-#threat {
+#enemies-left {
   position: absolute; top: 50px; left: 50%; transform: translateX(-50%);
+  color: #ff6b6b; font-size: 16px; font-weight: 600; letter-spacing: 2px;
+  text-shadow: 0 1px 3px #000;
+}
+
+#threat {
+  position: absolute; top: 74px; left: 50%; transform: translateX(-50%);
   font-size: 15px; font-weight: 600; letter-spacing: 3px;
   color: #ffd24d; text-shadow: 0 1px 3px #000;
 }
