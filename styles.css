@@ -24,6 +24,11 @@ canvas { display: block; }
 #player-bar-wrap { left: 24px; }
 .bar { height: 100%; width: 100%; transition: width 0.15s ease; }
 #player-bar { background: linear-gradient(90deg, #1fd65f, #6cf59a); }
+.shield-bar {
+  position: absolute; top: 0; left: 0; height: 100%;
+  background: linear-gradient(90deg, #3399ff, #66ccff);
+  transition: width 0.15s ease;
+}
 .bar-label {
   position: absolute; bottom: 50px; color: #fff; font-size: 13px;
   letter-spacing: 1px; text-shadow: 0 1px 3px #000;

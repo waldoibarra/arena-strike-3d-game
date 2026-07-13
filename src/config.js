@@ -12,6 +12,7 @@ export const WAVE_SIZES = [2, 3, 5, 8, 12];
 
 export const PLAYER = {
   MAX_HP: 100,
+  MAX_SHIELD: 50,
   SPEED: 10,
   TURN_SPEED: 2.4, // rad/s
   RADIUS: 0.6,

@@ -2,6 +2,7 @@
 // here; this module decides how they look.
 
 const playerBar = document.getElementById('player-bar');
+const playerShield = document.getElementById('player-shield');
 const scoreEl = document.getElementById('score');
 const flashEl = document.getElementById('damage-flash');
 const messageEl = document.getElementById('message');
@@ -9,8 +10,9 @@ const hintEl = document.getElementById('controls-hint');
 
 setTimeout(() => { hintEl.style.opacity = '0'; }, 6000);
 
-export function updateBars(playerFrac) {
+export function updateBars(playerFrac, shieldFrac) {
   playerBar.style.width = Math.max(0, playerFrac * 100) + '%';
+  playerShield.style.width = Math.max(0, shieldFrac * 100) + '%';
 }
 
 export function setKills(n) {

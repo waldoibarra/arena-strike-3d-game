@@ -47,6 +47,7 @@ let orbitAngle = 0;  // victory camera sweep
 let burstTimer = 0;  // victory fireworks cadence
 let audioUnlocked = false; // true once a real gesture has started the AudioContext
 let weaponTier = 0;        // index into WEAPONS — upgrades on pickup
+let shield = 0;            // extra health that absorbs damage before HP
 // Guards against the same Enter keydown both starting the game (via
 // onAnyKey, which fires before onEnter for every key) and immediately
 // pausing it (via onEnter's 'playing' branch) in the same event. Cleared
@@ -149,6 +150,7 @@ function restart() {
   level = 1;
   kills = 0;
   weaponTier = 0;
+  shield = 0;
   player.reset();
   clearBullets();
   clearPickups();
@@ -222,10 +224,17 @@ function onEnemyHit(enemy, damage) {
 }
 
 function onPlayerHit(damage) {
+  // Shield absorbs damage first
+  if (shield > 0) {
+    const absorbed = Math.min(shield, damage);
+    shield -= absorbed;
+    damage -= absorbed;
+    playSound('hit');
+  }
   player.hp -= damage;
   hud.flashDamage();
   vibrateGamepad(0.6, 150);
-  playSound('hurt');
+  if (damage > 0) playSound('hurt');
   if (player.hp <= 0) {
     state = 'dead';
     stopMusic();
@@ -342,7 +351,11 @@ function tick() {
     }
     const { healed, weaponCollected } = updatePickups(dt, player.pos);
     if (healed > 0) {
-      player.hp = Math.min(PLAYER.MAX_HP, player.hp + healed);
+      if (player.hp < PLAYER.MAX_HP) {
+        player.hp = Math.min(PLAYER.MAX_HP, player.hp + healed);
+      } else {
+        shield = Math.min(PLAYER.MAX_SHIELD, shield + healed);
+      }
       vibrateGamepad(0.5, 100);
     }
     if (weaponCollected) {
@@ -359,7 +372,7 @@ function tick() {
   updateBullets(dt, { enemies, player, playerVulnerable: state === 'playing', onEnemyHit, onPlayerHit });
   updateFireworks(dt);
 
-  hud.updateBars(player.hp / PLAYER.MAX_HP);
+  hud.updateBars(player.hp / PLAYER.MAX_HP, shield / PLAYER.MAX_SHIELD);
   renderer.render(scene, camera);
 }
 
