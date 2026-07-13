@@ -49,6 +49,16 @@ export class Enemy {
     this.strafeDir = Math.random() < 0.5 ? 1 : -1;
     this.strafeTimer = 0;
 
+    // A boss overrides its hitbox/range via `diff` (see config.js
+    // bossDifficulty()); normal enemies fall back to the shared constants.
+    this.isBoss = !!diff.isBoss;
+    this.radius = diff.radius ?? ENEMY.RADIUS;
+    this.hitHeight = diff.hitHeight ?? ENEMY.HIT_HEIGHT;
+    this.preferredRange = diff.preferredRange ?? ENEMY.PREFERRED_RANGE;
+    this.maxShootRange = diff.maxShootRange ?? ENEMY.MAX_SHOOT_RANGE;
+    this.burstRemaining = 0;
+    this.burstTimer = 0;
+
     // Per-enemy health bar sprite above the bot.
     this.barSprite = makeHealthBarSprite();
     this.barSprite.position.y = ENEMY.HIT_HEIGHT + 0.3;
@@ -88,7 +98,7 @@ export class Enemy {
 
     // Movement: close distance, then strafe at preferred range
     const moveDir = new THREE.Vector3();
-    if (!hasLineOfSight || dist > ENEMY.PREFERRED_RANGE) {
+    if (!hasLineOfSight || dist > this.preferredRange) {
       moveDir.copy(toPlayer);
     } else {
       this.strafeTimer -= dt;
@@ -97,33 +107,49 @@ export class Enemy {
         this.strafeTimer = 1.2 + Math.random() * 1.6;
       }
       moveDir.set(-toPlayer.z * this.strafeDir, 0, toPlayer.x * this.strafeDir);
-      if (dist < ENEMY.PREFERRED_RANGE * 0.5) moveDir.addScaledVector(toPlayer, -0.7);
+      if (dist < this.preferredRange * 0.5) moveDir.addScaledVector(toPlayer, -0.7);
     }
 
     // Crude obstacle avoidance: if the spot just ahead is inside a solid, slide sideways
-    const ahead = this.pos.clone().addScaledVector(moveDir, ENEMY.RADIUS + 1.2);
+    const ahead = this.pos.clone().addScaledVector(moveDir, this.radius + 1.2);
     if (pointInSolid(ahead.x, ahead.z)) {
       moveDir.set(-moveDir.z, 0, moveDir.x);
     }
 
     this.pos.addScaledVector(moveDir.normalize(), this.diff.speed * dt);
-    collideCircle(this.pos, ENEMY.RADIUS);
+    collideCircle(this.pos, this.radius);
 
     this.group.position.set(this.pos.x, 0, this.pos.z);
     this.group.rotation.y = Math.atan2(toPlayer.x, toPlayer.z);
 
-    // Shooting
+    // Shooting. A boss fires a burst (burstShots at burstGap spacing) each
+    // time its cooldown lapses; a normal enemy just fires once.
     this.cooldown -= dt;
-    if (hasLineOfSight && this.cooldown <= 0 && dist < ENEMY.MAX_SHOOT_RANGE) {
+    if (this.isBoss && this.burstRemaining > 0) {
+      this.burstTimer -= dt;
+      if (this.burstTimer <= 0) {
+        this.burstTimer = this.diff.burstGap;
+        this.burstRemaining--;
+        this._fireAt(playerPos, fire);
+      }
+    } else if (hasLineOfSight && this.cooldown <= 0 && dist < this.maxShootRange) {
       this.cooldown = this.diff.fireCooldown;
-      const origin = this.pos.clone();
-      origin.y = 1.6;
-      const aim = playerPos.clone().sub(origin).normalize();
-      aim.x += (Math.random() - 0.5) * this.diff.aimSpread * 2;
-      aim.y += (Math.random() - 0.5) * this.diff.aimSpread;
-      aim.z += (Math.random() - 0.5) * this.diff.aimSpread * 2;
-      fire(origin, aim);
+      if (this.isBoss) {
+        this.burstRemaining = this.diff.burstShots - 1;
+        this.burstTimer = this.diff.burstGap;
+      }
+      this._fireAt(playerPos, fire);
     }
+  }
+
+  _fireAt(playerPos, fire) {
+    const origin = this.pos.clone();
+    origin.y = 1.6;
+    const aim = playerPos.clone().sub(origin).normalize();
+    aim.x += (Math.random() - 0.5) * this.diff.aimSpread * 2;
+    aim.y += (Math.random() - 0.5) * this.diff.aimSpread;
+    aim.z += (Math.random() - 0.5) * this.diff.aimSpread * 2;
+    fire(origin, aim, this.diff.bulletDamage, this.diff.bulletSize);
   }
 
   // Does a bullet at point p hit this enemy's body cylinder?
@@ -131,7 +157,7 @@ export class Enemy {
     if (!this.alive) return false;
     const dx = p.x - this.pos.x;
     const dz = p.z - this.pos.z;
-    return dx * dx + dz * dz < ENEMY.RADIUS * ENEMY.RADIUS && p.y > 0 && p.y < ENEMY.HIT_HEIGHT;
+    return dx * dx + dz * dz < this.radius * this.radius && p.y > 0 && p.y < this.hitHeight;
   }
 }
 
