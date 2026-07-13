@@ -34,7 +34,11 @@ export function initInput({ onAnyKey, onEnter, onGamepadConnect, onMouseMove } =
   // per-event movement floor (CURSOR_WAKE_PX) filters out sub-pixel jitter
   // from e.g. a DualSense touchpad the OS treats as a pointing device.
   addEventListener('mousemove', e => {
-    if (Math.hypot(e.movementX ?? 0, e.movementY ?? 0) >= CURSOR_WAKE_PX) onMouseMove?.();
+    const dist = Math.hypot(e.movementX ?? 0, e.movementY ?? 0);
+    if (dist >= CURSOR_WAKE_PX) {
+      if (GPDEBUG) console.log(`[gpdebug] mousemove passed floor (dist=${dist.toFixed(1)}px, gamepadActive=${gamepadActive()})`);
+      onMouseMove?.();
+    }
   });
 }
 

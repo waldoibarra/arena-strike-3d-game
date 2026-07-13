@@ -138,9 +138,24 @@ const CURSOR_IDLE_MS = 2000;
 let cursorAutoHide = false;
 let cursorHideTimer = null;
 
+// Reuses the same ?gpdebug=1 flag input.js logs button indices under: this
+// bug (cursor still showing sometimes on Safari during controller play) has
+// taken several rounds to track down blind, so logging every real
+// hide/show transition lets it be diagnosed from an actual repro instead of
+// guessed at again.
+const GPDEBUG = new URLSearchParams(location.search).get('gpdebug') === '1';
+let lastLoggedCursor = null;
+function setCursorStyle(value, reason) {
+  document.body.style.cursor = value;
+  if (GPDEBUG && value !== lastLoggedCursor) {
+    console.log(`[gpdebug] cursor -> ${value === 'none' ? 'HIDDEN' : 'shown'} (${reason})`);
+    lastLoggedCursor = value;
+  }
+}
+
 function armCursorHideTimer() {
   clearTimeout(cursorHideTimer);
-  cursorHideTimer = setTimeout(() => { document.body.style.cursor = 'none'; }, CURSOR_IDLE_MS);
+  cursorHideTimer = setTimeout(() => setCursorStyle('none', 'idle timer'), CURSOR_IDLE_MS);
 }
 
 export function setCursorAutoHide(enabled) {
@@ -149,13 +164,13 @@ export function setCursorAutoHide(enabled) {
   if (enabled) armCursorHideTimer();
   else {
     clearTimeout(cursorHideTimer);
-    document.body.style.cursor = '';
+    setCursorStyle('', 'auto-hide disabled');
   }
 }
 
 export function wakeCursor() {
   if (!cursorAutoHide) return;
-  document.body.style.cursor = '';
+  setCursorStyle('', 'mouse wake');
   armCursorHideTimer();
 }
 
@@ -170,5 +185,5 @@ export function wakeCursor() {
 export function noteGamepadActive() {
   if (!cursorAutoHide) return;
   clearTimeout(cursorHideTimer);
-  document.body.style.cursor = 'none';
+  setCursorStyle('none', 'gamepad active');
 }
