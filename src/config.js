@@ -12,8 +12,8 @@ export const WAVE_SIZES = [1, 1, 2, 2, 3];
 
 export const PLAYER = {
   MAX_HP: 100,
-  SPEED: 9,
-  TURN_SPEED: 2.6, // rad/s
+  SPEED: 10,
+  TURN_SPEED: 3.2, // rad/s
   RADIUS: 0.6,
   FIRE_COOLDOWN: 0.28,
   BULLET_DAMAGE: 25,
@@ -48,7 +48,7 @@ export function difficultyFor(level) {
 
 export const GAMEPAD = {
   DEADZONE: 0.15, // analog stick magnitude below this is treated as zero
-  TURN_SENSITIVITY: 1.0, // multiplier applied to right-stick turn
+  TURN_SENSITIVITY: 1.6, // multiplier applied to right-stick turn
 };
 
 // Visual-only aim aid: a live enemy within LOCK_RANGE whose angle from the
