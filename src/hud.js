@@ -235,3 +235,23 @@ export function hideControllerIndicator() {
   lastControllerKey = 'hidden';
   controllerIndicatorEl.style.display = 'none';
 }
+
+const browserNoticeEl = document.getElementById('browser-notice');
+
+// Small, non-blocking banner shown at menu time when platform.js's
+// detectPlatform() reports a non-Chromium browser (Firefox/Zen/Safari):
+// the silent-audio unlock trick in audio.js needs Chromium to work, so
+// those browsers get a soft nudge rather than broken audio with no
+// explanation.
+export function showBrowserNotice() {
+  browserNoticeEl.style.display = 'block';
+}
+
+const mobileNoticeEl = document.getElementById('mobile-notice');
+
+// Prominent overlay shown at menu time when detectPlatform() reports a
+// mobile device — there's no keyboard, so a mobile visitor can't actually
+// play; this replaces silent confusion with a clear "wrong device" message.
+export function showMobileNotice() {
+  mobileNoticeEl.style.display = 'flex';
+}

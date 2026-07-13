@@ -15,6 +15,7 @@ import { Enemy } from './enemy.js';
 import { initBullets, fireBullet, clearBullets, updateBullets } from './bullets.js';
 import { initPickups, spawnMedkit, spawnWeaponPickup, clearPickups, updatePickups } from './pickups.js';
 import { initFireworks, spawnBurst, updateFireworks, clearFireworks } from './fireworks.js';
+import { detectPlatform } from './platform.js';
 import * as hud from './hud.js';
 
 const { scene, camera, renderer, setTheme } = createScene();
@@ -599,6 +600,16 @@ initAudio(); // eager unlock attempt; harmless no-op once already running
 // #menu defaults to visible via CSS, so photo/win/boss mode must hide it
 // explicitly — startGame() (which normally hides it) never runs there.
 if (SHOW_MENU) hud.showMenu(); else hud.hideMenu();
+// Real-load-only platform notices: never shown in photo/win/boss screenshot
+// modes, and checked once at boot (not every tick) since the answer can't
+// change during a session. Mobile takes priority — a mobile visitor has no
+// keyboard and essentially can't play at all, which is a bigger problem
+// than "wrong browser".
+if (SHOW_MENU) {
+  const { isChromiumBased, isMobile } = detectPlatform();
+  if (isMobile) hud.showMobileNotice();
+  else if (!isChromiumBased) hud.showBrowserNotice();
+}
 if (PHOTO) posePhotoShot();
 if (params.get('win') === '1') {
   kills = WAVE_SIZES.reduce((a, b) => a + b, 0);

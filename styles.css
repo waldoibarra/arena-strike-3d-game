@@ -144,6 +144,32 @@ canvas { display: block; }
 #pause h1 { font-size: 44px; letter-spacing: 4px; margin-bottom: 12px; }
 #pause p  { font-size: 18px; opacity: 0.85; }
 
+/* Soft, non-blocking nudge shown at menu time for non-Chromium browsers
+   (see platform.js). Sits above #menu's centered title so it never
+   overlaps it. */
+#browser-notice {
+  display: none;
+  position: absolute; top: 24px; left: 50%; transform: translateX(-50%);
+  max-width: 90%; text-align: center;
+  font-size: 14px; letter-spacing: 1px;
+  color: rgba(255,255,255,0.85); text-shadow: 0 1px 3px #000;
+  background: rgba(0, 0, 0, 0.4); padding: 6px 14px; border-radius: 6px;
+}
+
+/* Prominent, hard-to-miss overlay for mobile visitors — the game needs a
+   keyboard, so this deliberately covers the menu rather than sitting
+   alongside it (see hud.js's showMobileNotice, main.js's boot logic:
+   mobile takes priority over the browser notice). */
+#mobile-notice {
+  display: none;
+  position: absolute; inset: 0; z-index: 10;
+  flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; color: #fff; text-shadow: 0 2px 6px #000;
+  background: rgba(0, 0, 0, 0.92); padding: 24px;
+}
+#mobile-notice h1 { font-size: 40px; letter-spacing: 3px; margin-bottom: 16px; }
+#mobile-notice p { font-size: 18px; max-width: 480px; opacity: 0.9; }
+
 /* Default visible: the game opens here and hides it once play starts
    (suppressed outright in photo/win mode so screenshots stay clean). */
 #menu {
