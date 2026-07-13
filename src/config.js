@@ -103,6 +103,14 @@ export const GAMEPAD = {
   TURN_SENSITIVITY: 1.6, // multiplier applied to right-stick turn
 };
 
+// Optional mouse/trackpad look, engaged only under Pointer Lock (see
+// input.js). Radians of yaw per pixel of raw movementX; additive to
+// keyboard arrows and the gamepad right stick, which keep working as rates
+// (* dt) — this is a displacement applied directly, no dt multiplication.
+export const MOUSE = {
+  SENSITIVITY: 0.0022,
+};
+
 // Aim aid: a live enemy within LOCK_RANGE whose angle from the camera's
 // forward vector is within LOCK_ANGLE turns the crosshair red (visual cue).
 // A wider cone (ASSIST_ANGLE) triggers gentle magnetism — the player's yaw

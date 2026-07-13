@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { EYE_HEIGHT, PLAYER, WEAPONS } from './config.js';
+import { EYE_HEIGHT, PLAYER, WEAPONS, MOUSE } from './config.js';
 import { HALF, collideCircle } from './arena.js';
-import { moveAxis, turnAxis, firing } from './input.js';
+import { moveAxis, turnAxis, firing, consumeLookDelta } from './input.js';
 
 export class Player {
   constructor(camera, scene) {
@@ -27,6 +27,13 @@ export class Player {
   // stays ignorant of how bullets are managed.
   update(dt, fire) {
     this.yaw += turnAxis() * PLAYER.TURN_SPEED * dt;
+    // Optional mouse-look, additive to keyboard/stick turn above. Camera
+    // forward is (-sin yaw, 0, -cos yaw) (see the comment in the move block
+    // below), and ArrowLeft (turnAxis +1) turns LEFT by INCREASING yaw.
+    // So turning the view RIGHT means DECREASING yaw — moving the mouse
+    // right (positive movementX) must therefore subtract from yaw. This is
+    // a raw pixel displacement, not a rate, so it is NOT multiplied by dt.
+    this.yaw -= consumeLookDelta() * MOUSE.SENSITIVITY;
 
     const { forward: forwardInput, strafe: strafeInput } = moveAxis();
     if (forwardInput !== 0 || strafeInput !== 0) {

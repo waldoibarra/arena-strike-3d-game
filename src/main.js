@@ -7,7 +7,7 @@ import { PLAYER, ENEMY, MAX_LEVEL, WAVE_SIZES, MAX_ACTIVE_ENEMIES, AIM, WEAPONS,
 import { THEMES } from './themes.js';
 import { createScene } from './scene.js';
 import { buildArena, applyArenaTheme, HALF, pointInSolid } from './arena.js';
-import { initInput, pollGamepads, consumeAnyPadPress, consumeOptionsPress, turnAxis, vibrateGamepad } from './input.js';
+import { initInput, pollGamepads, consumeAnyPadPress, consumeOptionsPress, turnAxis, vibrateGamepad, setMouseLook } from './input.js';
 import { initAudio, unlock, playSound, getCtx } from './audio.js';
 import { setMusicLevel, stopMusic, ensureMusic, playFanfare, playDefeat } from './music.js';
 import { Player } from './player.js';
@@ -467,6 +467,12 @@ function tick() {
 
   syncSoundHint();
   hud.setCursorAutoHide(state === 'playing');
+  // Mouse-look is only ever armed during actual play — menu/paused/dead/won
+  // release any active Pointer Lock. Photo/win/boss auto-modes also pass
+  // through 'playing', but since they never receive a real user click,
+  // enabling here can't itself trigger a lock request (see input.js's
+  // pointerdown handler) — it only makes lock possible if the player clicks.
+  setMouseLook(state === 'playing');
 
   if (state === 'playing') {
     player.update(dt, playerFire);

@@ -24,22 +24,44 @@ export function initInput({ onAnyKey, onEnter, onGamepadConnect, onMouseMove } =
   addEventListener('keyup', e => { keys[e.code] = false; });
   // A mouse click is a valid Web Audio gesture; gamepad input is not. This
   // gives a controller-only player a way to unlock sound (one click anywhere).
-  addEventListener('pointerdown', () => { onAnyKey?.(); });
+  // It's also the only DOM event that can legally request Pointer Lock, so
+  // it doubles as the mouse-look opt-in gesture: if mouse-look is currently
+  // enabled (see setMouseLook) and we aren't already locked, ask for lock.
+  addEventListener('pointerdown', () => {
+    onAnyKey?.();
+    if (mouseLookEnabled && !document.pointerLockElement) {
+      document.body.requestPointerLock();
+    }
+  });
   // When a controller connects, attempt the audio unlock — this is a real
   // DOM event even though browsers don't treat it as a "user gesture" for
   // Web Audio.  The silent-audio trick in unlock() bridges that gap.
   addEventListener('gamepadconnected', () => { onGamepadConnect?.(); });
-  // The game never reads mouse position/motion for aiming (that's WASD +
-  // arrows/right-stick) — this only feeds hud.js's cursor auto-hide. The
-  // per-event movement floor (CURSOR_WAKE_PX) filters out sub-pixel jitter
-  // from e.g. a DualSense touchpad the OS treats as a pointing device.
+  // Pointer Lock state is authoritative for whether we're allowed to trust
+  // movementX as real relative motion (see mousemove below). On loss (Esc,
+  // alt-tab, or main.js calling setMouseLook(false)) we don't fight the
+  // browser — just drop any pending delta so a stale partial drag can't
+  // leak into a future lock.
+  addEventListener('pointerlockchange', () => {
+    if (!document.pointerLockElement) lookDeltaX = 0;
+  });
+  // Two independent mouse-tracking paths live in this one listener:
   //
-  // Distance is computed from clientX/clientY deltas, NOT MouseEvent's own
-  // movementX/movementY — verified directly (Playwright's WebKit, the same
-  // engine Safari ships): outside Pointer Lock, WebKit always reports
-  // movementX/movementY as 0 even while the pointer visibly moves. This
-  // game never engages Pointer Lock, so on Safari that field was always
-  // zero — the wake-on-real-mouse-movement path was silently dead there.
+  // 1) Cursor auto-hide wake (always on, no Pointer Lock involved): distance
+  //    is computed from clientX/clientY deltas, NOT MouseEvent's own
+  //    movementX/movementY — verified directly (Playwright's WebKit, the
+  //    same engine Safari ships): outside Pointer Lock, WebKit always
+  //    reports movementX/movementY as 0 even while the pointer visibly
+  //    moves. The per-event movement floor (CURSOR_WAKE_PX) filters out
+  //    sub-pixel jitter from e.g. a DualSense touchpad the OS treats as a
+  //    pointing device.
+  //
+  // 2) Optional mouse-look aim (opt-in, see setMouseLook/consumeLookDelta):
+  //    accumulates raw movementX, but ONLY while document.pointerLockElement
+  //    is set. Under Pointer Lock the cursor is hidden and confined, so
+  //    movementX reports real relative motion (unlike path 1's clientX/Y,
+  //    which would just pin to the screen edge). This does not replace or
+  //    interact with the clientX/Y wake path above — they coexist.
   let lastMouseX = null, lastMouseY = null;
   addEventListener('mousemove', e => {
     const dist = lastMouseX === null ? 0 : Math.hypot(e.clientX - lastMouseX, e.clientY - lastMouseY);
@@ -49,7 +71,31 @@ export function initInput({ onAnyKey, onEnter, onGamepadConnect, onMouseMove } =
       if (GPDEBUG) console.log(`[gpdebug] mousemove passed floor (dist=${dist.toFixed(1)}px)`);
       onMouseMove?.();
     }
+
+    if (document.pointerLockElement) lookDeltaX += e.movementX;
   });
+}
+
+// Mouse-look opt-in, driven by main.js from game state (playing vs.
+// menu/paused/dead/won), mirroring hud.setCursorAutoHide(state === 'playing').
+// Enabling only arms the *next* pointerdown to request lock — it never
+// requests lock itself, since Pointer Lock requires a user gesture.
+// Disabling releases an active lock immediately (e.g. on pause).
+let mouseLookEnabled = false;
+let lookDeltaX = 0;
+
+export function setMouseLook(enabled) {
+  mouseLookEnabled = enabled;
+  if (!enabled && document.pointerLockElement) document.exitPointerLock();
+}
+
+// Self-clearing accumulator: returns the raw movementX pixels seen since the
+// last call and resets to 0, so player.js can apply it once per frame
+// without needing to know anything about Pointer Lock.
+export function consumeLookDelta() {
+  const d = lookDeltaX;
+  lookDeltaX = 0;
+  return d;
 }
 
 export const isDown = code => !!keys[code];
