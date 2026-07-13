@@ -48,6 +48,47 @@ export function difficultyFor(level) {
   };
 }
 
+// The final boss: a single huge, tanky enemy that spawns after the
+// MAX_LEVEL wave is cleared. RADIUS/HIT_HEIGHT keep the same ratio to
+// SCALE (in themes.js, the boss's visual look) as a normal enemy's
+// ENEMY.RADIUS/HIT_HEIGHT do to its scale-1 mesh, so hits still land
+// where the model looks like it should.
+export const BOSS = {
+  MAX_HP: 3000,
+  RADIUS: 2.8,
+  HIT_HEIGHT: 9.5,
+  SPEED: 4.5,
+  PREFERRED_RANGE: 20,
+  MAX_SHOOT_RANGE: 45,
+  FIRE_COOLDOWN: 1.4,   // seconds between bursts
+  BURST_SHOTS: 3,
+  BURST_GAP: 0.12,      // seconds between shots within a burst
+  BULLET_DAMAGE: 14,    // per shot
+  BULLET_SIZE: 0.24,
+  AIM_SPREAD: 0.05,
+  ADD_INTERVAL: 9.0,    // seconds between the boss summoning helper enemies
+  ADD_COUNT: 2,
+};
+
+export function bossDifficulty() {
+  return {
+    level: MAX_LEVEL,
+    speed: BOSS.SPEED,
+    fireCooldown: BOSS.FIRE_COOLDOWN,
+    bulletDamage: BOSS.BULLET_DAMAGE,
+    bulletSize: BOSS.BULLET_SIZE,
+    aimSpread: BOSS.AIM_SPREAD,
+    maxHp: BOSS.MAX_HP,
+    radius: BOSS.RADIUS,
+    hitHeight: BOSS.HIT_HEIGHT,
+    preferredRange: BOSS.PREFERRED_RANGE,
+    maxShootRange: BOSS.MAX_SHOOT_RANGE,
+    isBoss: true,
+    burstShots: BOSS.BURST_SHOTS,
+    burstGap: BOSS.BURST_GAP,
+  };
+}
+
 export const GAMEPAD = {
   DEADZONE: 0.15, // analog stick magnitude below this is treated as zero
   TURN_SENSITIVITY: 1.6, // multiplier applied to right-stick turn

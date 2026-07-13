@@ -74,5 +74,12 @@ export const THEMES = [
       horns: true, spikes: true, core: true, glow: 0xff2200, barrels: 2, scale: 1.15,
       weaponColor: 0x0a0a0e,
     },
+    // The final boss: same silhouette language as the Inferno grunt
+    // (angular, horned, spiked, cored) but huge and a deeper red glow.
+    boss: {
+      body: 0x0a0a0e, accent: 0x2a0508, round: false, eyes: 2, eyeColor: 0xff0000,
+      horns: true, spikes: true, core: true, glow: 0xff1100, barrels: 3, scale: 3.5,
+      weaponColor: 0x2a0508,
+    },
   },
 ];
