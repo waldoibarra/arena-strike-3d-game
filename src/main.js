@@ -195,11 +195,13 @@ function onEnemyHit(enemy, damage) {
         // Spawn weapon pickup in the center of the arena
         if (weaponTier < WEAPONS.length - 1) {
           const nextWpn = WEAPONS[weaponTier + 1];
-          spawnWeaponPickup(
-            new THREE.Vector3(0, 0, 0),
-            nextWpn.color,
-            nextWpn.name,
+          const offset = new THREE.Vector3(
+            (Math.random() - 0.5) * 10, 0, (Math.random() - 0.5) * 10
           );
+          const dropPos = player.pos.clone().add(offset);
+          dropPos.x = Math.max(-HALF + 3, Math.min(HALF - 3, dropPos.x));
+          dropPos.z = Math.max(-HALF + 3, Math.min(HALF - 3, dropPos.z));
+          spawnWeaponPickup(dropPos, nextWpn.color, nextWpn.name);
           hud.announce(`${nextWpn.name.toUpperCase()} DROPPED — GO COLLECT IT`);
         }
         waveTimer = ENEMY.WAVE_DELAY;
