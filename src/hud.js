@@ -98,6 +98,26 @@ export function hidePause() {
   pauseEl.style.display = 'none';
 }
 
+const bossBarWrapEl = document.getElementById('boss-bar-wrap');
+const bossBarEl = document.getElementById('boss-bar');
+const bossNameEl = document.getElementById('boss-name');
+
+// Huge, screen-fixed bar for the final boss fight — deliberately not a
+// 3D sprite over its head, since the boss itself is huge and its head
+// isn't reliably on-screen during the fight.
+export function showBossBar(name) {
+  bossNameEl.textContent = name;
+  bossBarWrapEl.classList.add('show');
+}
+
+export function hideBossBar() {
+  bossBarWrapEl.classList.remove('show');
+}
+
+export function setBossHealth(frac) {
+  bossBarEl.style.width = Math.max(0, frac * 100) + '%';
+}
+
 const soundHintEl = document.getElementById('sound-hint');
 
 // Small, auto-dismissing nudge shown while the AudioContext is still

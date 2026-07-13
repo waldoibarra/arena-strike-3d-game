@@ -3,7 +3,7 @@
 // imports this one.
 
 import * as THREE from 'three';
-import { PLAYER, ENEMY, MAX_LEVEL, WAVE_SIZES, MAX_ACTIVE_ENEMIES, AIM, WEAPONS, difficultyFor } from './config.js';
+import { PLAYER, ENEMY, MAX_LEVEL, WAVE_SIZES, MAX_ACTIVE_ENEMIES, AIM, WEAPONS, BOSS, difficultyFor, bossDifficulty } from './config.js';
 import { THEMES } from './themes.js';
 import { createScene } from './scene.js';
 import { buildArena, applyArenaTheme, HALF, pointInSolid } from './arena.js';
@@ -30,15 +30,17 @@ const player = new Player(camera, scene);
 //   ?freeze=1   bots advance but hold fire
 //   ?photo=1    bots pose frozen in an arc facing the camera
 //   ?win=1      jump straight to the victory celebration
+//   ?boss=1     skip straight to the final boss fight, fully armed
 const params = new URLSearchParams(location.search);
 const HOLD_FIRE = params.get('freeze') === '1';
 const PHOTO = params.get('photo') === '1';
-// Photo/win modes drive the automated screenshot script, which expects to
-// land straight in play or victory with no menu/pause overlay in frame.
-const SHOW_MENU = !PHOTO && params.get('win') !== '1';
+const BOSS_MODE = params.get('boss') === '1';
+// Photo/win/boss modes drive the automated screenshot script, which expects
+// to land straight in play with no menu/pause overlay in frame.
+const SHOW_MENU = !PHOTO && !BOSS_MODE && params.get('win') !== '1';
 
 let state = SHOW_MENU ? 'menu' : 'playing'; // 'menu' | 'playing' | 'paused' | 'dead' | 'won'
-let level = Math.min(Math.max(parseInt(params.get('level'), 10) || 1, 1), MAX_LEVEL);
+let level = BOSS_MODE ? MAX_LEVEL : Math.min(Math.max(parseInt(params.get('level'), 10) || 1, 1), MAX_LEVEL);
 let kills = 0;
 let enemies = [];
 let waveDiff = difficultyFor(1);
@@ -51,6 +53,9 @@ let shield = 0;            // extra health that absorbs damage before HP
 let enemiesSpawnedThisLevel = 0;
 let totalEnemiesThisLevel = 0;
 let pendingSpawns = 0;
+let bossActive = false; // true from the boss spawning until it dies
+let boss = null;
+let bossAddTimer = 0; // counts down to the boss summoning helper enemies
 // Guards against the same Enter keydown both starting the game (via
 // onAnyKey, which fires before onEnter for every key) and immediately
 // pausing it (via onEnter's 'playing' branch) in the same event. Cleared
@@ -163,6 +168,38 @@ function spawnBatch() {
 
 const aliveEnemies = () => enemies.filter(e => e.alive);
 
+// After the MAX_LEVEL wave is cleared, a huge boss spawns instead of
+// win() running directly. It stays inside the 'playing' state (via the
+// bossActive flag) so pause/HUD/simulation keep working unmodified.
+function spawnBoss() {
+  bossActive = true;
+  bossAddTimer = BOSS.ADD_INTERVAL;
+  const theme = THEMES[level - 1];
+  const spot = new THREE.Vector3(0, 0, -(HALF - 10));
+  boss = new Enemy(scene, bossDifficulty(), theme.boss, spot, 2.0);
+  enemies.push(boss);
+  hud.setEnemyCount(0);
+  hud.showBossBar('FINAL BOSS');
+  hud.setBossHealth(1);
+  hud.announce('FINAL BOSS');
+}
+
+// The boss periodically calls in reinforcements at the current level's
+// difficulty, spawned far from the player like a normal wave.
+function spawnBossAdds() {
+  const theme = THEMES[level - 1];
+  const room = MAX_ACTIVE_ENEMIES - aliveEnemies().length;
+  if (room <= 0) return;
+  const spots = [...SPAWN_SPOTS]
+    .filter(s => s.distanceTo(player.pos) >= MIN_SPAWN_DIST)
+    .sort((a, b) => b.distanceTo(player.pos) - a.distanceTo(player.pos))
+    .slice(0, Math.min(BOSS.ADD_COUNT, room));
+  for (let i = 0; i < spots.length; i++) {
+    enemies.push(new Enemy(scene, waveDiff, theme.enemy, spots[i], 1.0 + i * 0.5));
+  }
+  hud.setEnemyCount(aliveEnemies().filter(e => !e.isBoss).length);
+}
+
 function restart() {
   state = 'playing';
   level = 1;
@@ -172,17 +209,23 @@ function restart() {
   enemiesSpawnedThisLevel = 0;
   totalEnemiesThisLevel = 0;
   pendingSpawns = 0;
+  bossActive = false;
+  boss = null;
+  bossAddTimer = 0;
   player.reset();
   clearBullets();
   clearPickups();
   clearFireworks();
   hud.hideOverlays();
+  hud.hideBossBar();
   hud.setKills(kills);
   spawnWave();
 }
 
 function win() {
   state = 'won';
+  bossActive = false;
+  hud.hideBossBar();
   clearBullets();
   stopMusic();
   playFanfare();
@@ -216,12 +259,25 @@ function onEnemyHit(enemy, damage) {
   enemy.hp -= damage;
   enemy.updateHealthBar();
   playSound('hit');
+  if (enemy.isBoss) hud.setBossHealth(Math.max(0, enemy.hp) / enemy.maxHp);
   if (enemy.hp <= 0) {
     enemy.die();
     kills++;
     hud.setKills(kills);
-    spawnMedkit(enemy.pos);
     playSound('kill');
+
+    if (enemy.isBoss) {
+      win();
+      return;
+    }
+
+    spawnMedkit(enemy.pos);
+
+    if (bossActive) {
+      hud.setEnemyCount(aliveEnemies().filter(e => !e.isBoss).length);
+      return;
+    }
+
     const alive = aliveEnemies().length;
     const remaining = totalEnemiesThisLevel - enemiesSpawnedThisLevel;
     hud.setEnemyCount(alive + remaining);
@@ -229,7 +285,7 @@ function onEnemyHit(enemy, damage) {
     if (remaining > 0) pendingSpawns++;
     if (alive === 0 && remaining === 0) {
       if (level >= MAX_LEVEL) {
-        win();
+        spawnBoss();
       } else {
         level++;
         // Spawn weapon pickup at a clear spot near the center
@@ -275,10 +331,10 @@ function onPlayerHit(damage) {
 // the same target; push overlapping pairs apart.
 function separateEnemies() {
   const alive = aliveEnemies();
-  const minDist = ENEMY.RADIUS * 2.1;
   for (let i = 0; i < alive.length; i++) {
     for (let j = i + 1; j < alive.length; j++) {
       const a = alive[i], b = alive[j];
+      const minDist = (a.radius + b.radius) * 1.05;
       const dx = b.pos.x - a.pos.x;
       const dz = b.pos.z - a.pos.z;
       const distSq = dx * dx + dz * dz;
@@ -330,9 +386,12 @@ const playerFire = (origin, dir) => {
   const wpn = WEAPONS[weaponTier];
   fireBullet(origin, dir, true, wpn.damage, wpn.bulletSpeed, wpn.bulletColor, wpn.bulletSize, wpn.fireSound);
 };
+// damage/bulletSize come from the firing enemy's own diff (Enemy._fireAt),
+// not the level's waveDiff — needed once the boss and its adds, which have
+// different stats, can be shooting in the same frame.
 const enemyFire = HOLD_FIRE
   ? () => {}
-  : (origin, dir) => fireBullet(origin, dir, false, waveDiff.bulletDamage);
+  : (origin, dir, damage, bulletSize) => fireBullet(origin, dir, false, damage, undefined, undefined, bulletSize);
 
 const clock = new THREE.Clock();
 
@@ -382,6 +441,13 @@ function tick() {
       waveTimer -= dt;
       if (waveTimer <= 0) spawnWave();
     }
+    if (bossActive) {
+      bossAddTimer -= dt;
+      if (bossAddTimer <= 0) {
+        bossAddTimer = BOSS.ADD_INTERVAL;
+        spawnBossAdds();
+      }
+    }
     const { healed, weaponCollected } = updatePickups(dt, player.pos);
     if (healed > 0) {
       if (player.hp < PLAYER.MAX_HP) {
@@ -427,12 +493,27 @@ function posePhotoShot() {
   });
 }
 
-spawnWave();
+if (BOSS_MODE) {
+  // Skip straight to the final boss, fully armed, as if the first four
+  // waves were already cleared — the only practical way to reach and
+  // verify the boss fight without playing the whole campaign.
+  kills = WAVE_SIZES.slice(0, MAX_LEVEL - 1).reduce((a, b) => a + b, 0);
+  weaponTier = WEAPONS.length - 1;
+  player.upgradeWeapon(weaponTier);
+  waveDiff = difficultyFor(level);
+  const theme = THEMES[level - 1];
+  setTheme(theme);
+  applyArenaTheme(theme);
+  hud.setThreat(level, MAX_LEVEL);
+  spawnBoss();
+} else {
+  spawnWave();
+}
 hud.setKills(kills);
 initAudio(); // eager unlock attempt; harmless no-op once already running
 // Wave spawns immediately so the arena looks alive behind the menu, but
 // tick() gates all simulation on state === 'playing' until startGame() runs.
-// #menu defaults to visible via CSS, so photo/win mode must hide it
+// #menu defaults to visible via CSS, so photo/win/boss mode must hide it
 // explicitly — startGame() (which normally hides it) never runs there.
 if (SHOW_MENU) hud.showMenu(); else hud.hideMenu();
 if (PHOTO) posePhotoShot();
