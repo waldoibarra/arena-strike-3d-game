@@ -71,6 +71,14 @@ export function hideOverlays() {
   victoryEl.classList.remove('show');
 }
 
+const crosshairEl = document.getElementById('crosshair');
+
+// Toggles a red-highlight class when the aim aid detects a live enemy
+// within the lock cone (see config.js AIM) — a visual cue only.
+export function setCrosshairTarget(on) {
+  crosshairEl.classList.toggle('locked', on);
+}
+
 const soundHintEl = document.getElementById('sound-hint');
 
 // Small, auto-dismissing nudge shown while the AudioContext is still

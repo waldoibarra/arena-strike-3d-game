@@ -3,7 +3,7 @@
 // imports this one.
 
 import * as THREE from 'three';
-import { PLAYER, ENEMY, MAX_LEVEL, WAVE_SIZES, difficultyFor } from './config.js';
+import { PLAYER, ENEMY, MAX_LEVEL, WAVE_SIZES, AIM, difficultyFor } from './config.js';
 import { THEMES } from './themes.js';
 import { createScene } from './scene.js';
 import { buildArena, applyArenaTheme, HALF } from './arena.js';
@@ -177,6 +177,23 @@ function separateEnemies() {
   }
 }
 
+// Aim aid: highlights the crosshair when a live enemy sits within a narrow
+// cone of the camera's forward vector — a visual cue only, no effect on
+// aim or bullets.
+const aimForward = new THREE.Vector3();
+function updateAimAid() {
+  camera.getWorldDirection(aimForward);
+  let locked = false;
+  for (const e of aliveEnemies()) {
+    const toEnemy = e.pos.clone().sub(camera.position);
+    const dist = toEnemy.length();
+    if (dist === 0 || dist > AIM.LOCK_RANGE) continue;
+    toEnemy.divideScalar(dist);
+    if (aimForward.angleTo(toEnemy) <= AIM.LOCK_ANGLE) { locked = true; break; }
+  }
+  hud.setCrosshairTarget(locked);
+}
+
 const playerFire = (origin, dir) => fireBullet(origin, dir, true, PLAYER.BULLET_DAMAGE);
 const enemyFire = HOLD_FIRE
   ? () => {}
@@ -205,6 +222,7 @@ function tick() {
     }
     const healed = updatePickups(dt, player.pos);
     if (healed > 0) player.hp = Math.min(PLAYER.MAX_HP, player.hp + healed);
+    updateAimAid();
   } else if (state === 'won') {
     updateVictory(dt);
   }

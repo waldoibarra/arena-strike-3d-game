@@ -51,6 +51,14 @@ export const GAMEPAD = {
   TURN_SENSITIVITY: 1.0, // multiplier applied to right-stick turn
 };
 
+// Visual-only aim aid: a live enemy within LOCK_RANGE whose angle from the
+// camera's forward vector is within LOCK_ANGLE turns the crosshair red.
+// Purely a cue for controller players — does not touch aim or bullets.
+export const AIM = {
+  LOCK_ANGLE: 0.06, // radians
+  LOCK_RANGE: 35,   // world units
+};
+
 export const BULLET = {
   SPEED: 42,
   LIFETIME: 2.0,
