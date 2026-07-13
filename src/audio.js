@@ -1,11 +1,16 @@
 // All game audio is synthesized with the Web Audio API — no asset files.
-// The context can only start after a user gesture, hence initAudio()
-// being called from the first keydown.
+// The context can only start after a user gesture (keydown or click),
+// hence initAudio() being called from the first such event. Gamepad input
+// does NOT count as a gesture in any browser, so a controller-only player
+// must click or press a key once to unlock sound for the session.
 
 let ctx = null;
 
 export function initAudio() {
   if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+  // A context created outside a gesture starts suspended; resume() only
+  // takes effect when called from within one, so keep this in the gesture path.
+  if (ctx.state === 'suspended') ctx.resume();
 }
 
 // For the music sequencer, which schedules its own oscillators.

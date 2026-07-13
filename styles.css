@@ -102,3 +102,12 @@ canvas { display: block; }
   color: rgba(255,255,255,0.75); font-size: 14px; letter-spacing: 1px;
   text-shadow: 0 1px 3px #000; transition: opacity 1s ease;
 }
+
+/* Small, non-blocking nudge shown while the AudioContext is still
+   suspended; hidden the instant a real gesture unlocks it. */
+#sound-hint {
+  display: none;
+  position: absolute; top: 18px; right: 24px;
+  color: rgba(255,255,255,0.7); font-size: 13px; letter-spacing: 1px;
+  text-shadow: 0 1px 3px #000;
+}

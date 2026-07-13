@@ -46,6 +46,11 @@ export function difficultyFor(level) {
   };
 }
 
+export const GAMEPAD = {
+  DEADZONE: 0.15, // analog stick magnitude below this is treated as zero
+  TURN_SENSITIVITY: 1.0, // multiplier applied to right-stick turn
+};
+
 export const BULLET = {
   SPEED: 42,
   LIFETIME: 2.0,

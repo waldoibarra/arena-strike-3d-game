@@ -7,8 +7,8 @@ import { PLAYER, ENEMY, MAX_LEVEL, WAVE_SIZES, difficultyFor } from './config.js
 import { THEMES } from './themes.js';
 import { createScene } from './scene.js';
 import { buildArena, applyArenaTheme, HALF } from './arena.js';
-import { initInput } from './input.js';
-import { initAudio, playSound } from './audio.js';
+import { initInput, pollGamepads, consumeAnyPadPress } from './input.js';
+import { initAudio, playSound, getCtx } from './audio.js';
 import { setMusicLevel, stopMusic, ensureMusic, playFanfare, playDefeat } from './music.js';
 import { Player } from './player.js';
 import { Enemy } from './enemy.js';
@@ -42,6 +42,7 @@ let waveDiff = difficultyFor(1);
 let waveTimer = 0; // counts down between waves
 let orbitAngle = 0;  // victory camera sweep
 let burstTimer = 0;  // victory fireworks cadence
+let audioUnlocked = false; // true once a real gesture has started the AudioContext
 
 const FIREWORK_COLORS = [0xffd24d, 0xff5c5c, 0x66ff99, 0x5cb8ff, 0xd98cff, 0xffffff];
 
@@ -53,8 +54,8 @@ const SPAWN_SPOTS = [
 ];
 
 initInput({
-  onAnyKey: () => { initAudio(); ensureMusic(); },
-  onEnter: () => { if (state !== 'playing') restart(); },
+  onAnyKey: () => { initAudio(); ensureMusic(); audioUnlocked = true; hud.hideSoundHint(); },
+  onEnter: () => { if (state === 'dead' || state === 'won') restart(); },
 });
 
 function spawnWave() {
@@ -187,6 +188,11 @@ function tick() {
   requestAnimationFrame(tick);
   const dt = Math.min(clock.getDelta(), 0.05);
 
+  pollGamepads();
+  // Any newly pressed pad button restarts after game over — mapping
+  // agnostic, so it works no matter how the controller's buttons are indexed.
+  if ((state === 'dead' || state === 'won') && consumeAnyPadPress()) restart();
+
   if (state === 'playing') {
     player.update(dt, playerFire);
     if (!PHOTO) {
@@ -234,6 +240,8 @@ function posePhotoShot() {
 
 spawnWave();
 hud.setKills(kills);
+initAudio(); // eager unlock attempt; harmless no-op once already running
+if (getCtx()?.state === 'suspended') hud.showSoundHint();
 if (PHOTO) posePhotoShot();
 if (params.get('win') === '1') {
   kills = WAVE_SIZES.reduce((a, b) => a + b, 0);

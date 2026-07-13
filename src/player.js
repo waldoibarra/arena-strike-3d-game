@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { EYE_HEIGHT, PLAYER } from './config.js';
 import { HALF, collideCircle } from './arena.js';
-import { isDown } from './input.js';
+import { moveAxis, turnAxis, firing } from './input.js';
 
 export class Player {
   constructor(camera) {
@@ -21,26 +21,25 @@ export class Player {
   // fire(origin, dir) is injected by the composition root so this module
   // stays ignorant of how bullets are managed.
   update(dt, fire) {
-    if (isDown('ArrowLeft'))  this.yaw += PLAYER.TURN_SPEED * dt;
-    if (isDown('ArrowRight')) this.yaw -= PLAYER.TURN_SPEED * dt;
+    this.yaw += turnAxis() * PLAYER.TURN_SPEED * dt;
 
-    let forwardInput = 0, strafeInput = 0;
-    if (isDown('KeyW')) forwardInput += 1;
-    if (isDown('KeyS')) forwardInput -= 1;
-    if (isDown('KeyD')) strafeInput += 1;
-    if (isDown('KeyA')) strafeInput -= 1;
+    const { forward: forwardInput, strafe: strafeInput } = moveAxis();
     if (forwardInput !== 0 || strafeInput !== 0) {
       // Camera looks down -Z rotated by yaw, so forward is (-sin, 0, -cos)
       const forward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
       const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
       const move = forward.multiplyScalar(forwardInput).addScaledVector(right, strafeInput);
-      move.normalize(); // diagonals must not be faster
+      // Clamp to unit length (not normalize): keyboard diagonals (length
+      // sqrt(2)) must not be faster, but analog partial-tilt must still
+      // walk slower than a full push.
+      const len = move.length();
+      if (len > 1) move.divideScalar(len);
       this.pos.addScaledVector(move, PLAYER.SPEED * dt);
       collideCircle(this.pos, PLAYER.RADIUS);
     }
 
     this.cooldown -= dt;
-    if (isDown('Space') && this.cooldown <= 0) {
+    if (firing() && this.cooldown <= 0) {
       this.cooldown = PLAYER.FIRE_COOLDOWN;
       const dir = new THREE.Vector3();
       this.camera.getWorldDirection(dir);

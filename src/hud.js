@@ -70,3 +70,15 @@ export function hideOverlays() {
   messageEl.style.display = 'none';
   victoryEl.classList.remove('show');
 }
+
+const soundHintEl = document.getElementById('sound-hint');
+
+// Small, auto-dismissing nudge shown while the AudioContext is still
+// suspended (no gesture yet) — hidden the instant a real one arrives.
+export function showSoundHint() {
+  soundHintEl.style.display = 'block';
+}
+
+export function hideSoundHint() {
+  soundHintEl.style.display = 'none';
+}
