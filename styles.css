@@ -171,11 +171,33 @@ canvas { display: block; }
 #mobile-notice p { font-size: 18px; max-width: 480px; opacity: 0.9; }
 
 /* Default visible: the game opens here and hides it once play starts
-   (suppressed outright in photo/win mode so screenshots stay clean). */
+   (suppressed outright in photo/win mode so screenshots stay clean). The
+   live arena renders behind it, so a scrim + vignette keep text readable
+   while still showing off the 3D scene. */
 #menu {
   position: absolute; inset: 0; display: flex;
   flex-direction: column; align-items: center; justify-content: center;
-  text-align: center; color: #fff; background: rgba(0, 0, 0, 0.55);
+  text-align: center; color: #fff; overflow: hidden;
+  background:
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0.75) 100%);
+}
+/* Slow-drifting glow behind the title, purely decorative (CSS-only, no
+   assets) — echoes the gradient-text hues used across the menu/victory. */
+#menu .menu-backdrop {
+  position: absolute; inset: -20%;
+  background: radial-gradient(circle at 30% 30%, rgba(255, 140, 0, 0.20), transparent 55%),
+              radial-gradient(circle at 70% 70%, rgba(77, 208, 255, 0.20), transparent 55%),
+              radial-gradient(circle at 50% 20%, rgba(199, 125, 255, 0.16), transparent 50%);
+  animation: menu-drift 16s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes menu-drift {
+  from { transform: translate(-3%, -2%) scale(1); }
+  to   { transform: translate(3%, 2%) scale(1.08); }
+}
+#menu .menu-content {
+  position: relative; display: flex; flex-direction: column; align-items: center;
+  max-width: 90vw; padding: 24px;
 }
 #menu h1 {
   font-size: 88px; letter-spacing: 8px; font-weight: 800;
@@ -183,11 +205,31 @@ canvas { display: block; }
   -webkit-background-clip: text; background-clip: text; color: transparent;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
 }
+#menu .menu-tagline {
+  margin-top: 10px; font-size: 17px; letter-spacing: 2px;
+  opacity: 0.8; text-shadow: 0 1px 3px #000;
+}
 #menu .menu-start {
-  margin-top: 20px; font-size: 22px; opacity: 0.95; text-shadow: 0 2px 6px #000;
+  margin-top: 24px; font-size: 22px; opacity: 0.95; text-shadow: 0 2px 6px #000;
+  animation: menu-pulse 2.2s ease-in-out infinite;
+}
+@keyframes menu-pulse {
+  0%, 100% { opacity: 0.7; }
+  50%      { opacity: 1; }
+}
+#menu .menu-chips {
+  list-style: none; display: flex; flex-wrap: wrap; justify-content: center;
+  gap: 10px; margin-top: 22px; max-width: 560px;
+}
+#menu .menu-chips li {
+  font-size: 12px; letter-spacing: 1px; font-weight: 600;
+  padding: 6px 14px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  text-shadow: 0 1px 3px #000;
 }
 #menu .menu-controls {
-  margin-top: 28px; font-size: 14px; letter-spacing: 1px;
+  margin-top: 24px; font-size: 14px; letter-spacing: 1px;
   opacity: 0.75; text-shadow: 0 1px 3px #000;
 }
 
