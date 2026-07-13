@@ -107,7 +107,12 @@ initInput({
   onGamepadConnect: () => {
     unlock().then(() => { audioUnlocked = true; hud.hideSoundHint(); });
   },
-  onMouseMove: () => hud.wakeCursor(),
+  // Ignore mouse movement outright while the gamepad has live input: some
+  // DualSense setups map the stick itself (not just the touchpad) to real
+  // OS mouse movement, so simply racing a "hide" against that "show" isn't
+  // reliable — browser input events aren't synchronized to tick()'s
+  // requestAnimationFrame loop, so the wake could land after the hide.
+  onMouseMove: () => { if (!gamepadActive()) hud.wakeCursor(); },
 });
 
 // Wave is already spawned (see bottom of file) so the arena looks alive
