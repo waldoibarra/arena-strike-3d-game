@@ -7,7 +7,7 @@ import { PLAYER, ENEMY, MAX_LEVEL, WAVE_SIZES, MAX_ACTIVE_ENEMIES, AIM, WEAPONS,
 import { THEMES } from './themes.js';
 import { createScene } from './scene.js';
 import { buildArena, applyArenaTheme, HALF, pointInSolid } from './arena.js';
-import { initInput, pollGamepads, consumeAnyPadPress, consumeOptionsPress, turnAxis, vibrateGamepad, setMouseLook } from './input.js';
+import { initInput, pollGamepads, consumeAnyPadPress, consumeOptionsPress, turnAxis, vibrateGamepad, setMouseLook, getGamepadStatus } from './input.js';
 import { initAudio, unlock, playSound, getCtx, setMuted, isMuted } from './audio.js';
 import { setMusicLevel, stopMusic, ensureMusic, playFanfare, playDefeat } from './music.js';
 import { Player } from './player.js';
@@ -119,7 +119,7 @@ hud.initMuteButton(() => {
 hud.setMuteIcon(muted);
 // Screenshot auto-modes (photo/win/boss) expect a clean frame with no
 // overlay controls in shot — same rule SHOW_MENU already follows.
-if (!SHOW_MENU) hud.setMuteButtonVisible(false);
+if (!SHOW_MENU) { hud.setMuteButtonVisible(false); hud.hideControllerIndicator(); }
 
 // Wave is already spawned (see bottom of file) so the arena looks alive
 // behind the menu; starting play just un-gates simulation in tick().
@@ -461,6 +461,10 @@ function tick() {
   justStarted = false;
 
   pollGamepads();
+  // Reflects controller-connected state as a HUD badge — suppressed outright
+  // in photo/win/boss screenshot modes (see the hideControllerIndicator()
+  // call above) so it can never appear in an automated screenshot.
+  if (SHOW_MENU) hud.setControllerIndicator(getGamepadStatus());
   // Any newly pressed pad button starts the game from the menu, or
   // restarts after game over — mapping agnostic (any button, not a fixed
   // index), so it works no matter how the controller enumerates buttons.

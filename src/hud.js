@@ -205,3 +205,33 @@ export function wakeCursor() {
   setCursorStyle('', 'mouse wake');
   armCursorHideTimer();
 }
+
+const controllerIndicatorEl = document.getElementById('controller-indicator');
+
+// main.js calls this every tick with input.js's getGamepadStatus() — track
+// the last-rendered state so a steady "still connected" every frame doesn't
+// keep re-touching the DOM (style/text writes are cheap but pointless if
+// nothing changed).
+let lastControllerKey = 'hidden';
+
+export function setControllerIndicator({ connected, isPlayStation }) {
+  const key = connected ? (isPlayStation ? 'ps' : 'generic') : 'hidden';
+  if (key === lastControllerKey) return;
+  lastControllerKey = key;
+  if (key === 'hidden') {
+    controllerIndicatorEl.style.display = 'none';
+  } else {
+    controllerIndicatorEl.textContent = isPlayStation
+      ? '\u{1F3AE} PlayStation controller connected'
+      : '\u{1F3AE} Controller connected';
+    controllerIndicatorEl.style.display = 'block';
+  }
+}
+
+// Forces the indicator hidden regardless of the last-rendered state —
+// used by main.js to suppress it outright in photo/win/boss screenshot
+// modes, where it never calls setControllerIndicator at all.
+export function hideControllerIndicator() {
+  lastControllerKey = 'hidden';
+  controllerIndicatorEl.style.display = 'none';
+}

@@ -125,6 +125,20 @@ let optionsEdge = false;
 
 const applyDeadzone = v => (Math.abs(v) < GAMEPAD.DEADZONE ? 0 : v);
 
+// Sony pad detection is string-sniffed from gamepad.id — the Gamepad API
+// exposes no structured vendor/product fields, just whatever the browser
+// concatenates from the USB descriptor. Covers DualSense/DualShock by name
+// and falls back to the Sony USB vendor ID (054c) for anything unnamed.
+const PLAYSTATION_ID_RE = /dualsense|dualshock|playstation|054c/i;
+
+// Mirrors what the HUD needs to render a "controller connected" badge;
+// recomputed every poll, read via getGamepadStatus() by main.js.
+let gamepadStatus = { connected: false, isPlayStation: false };
+
+export function getGamepadStatus() {
+  return gamepadStatus;
+}
+
 export function pollGamepads() {
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
   const gp = pads && [...pads].find(p => p && p.connected);
@@ -139,8 +153,11 @@ export function pollGamepads() {
     anyButtonEdge = false;
     prevOptions = false;
     optionsEdge = false;
+    gamepadStatus = { connected: false, isPlayStation: false };
     return;
   }
+
+  gamepadStatus = { connected: true, isPlayStation: PLAYSTATION_ID_RE.test(gp.id || '') };
 
   pad.strafe = applyDeadzone(gp.axes[0] ?? 0);
   pad.forward = -applyDeadzone(gp.axes[1] ?? 0);
