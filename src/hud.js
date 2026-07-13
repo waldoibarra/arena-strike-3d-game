@@ -89,6 +89,16 @@ export function hideMenu() {
   menuEl.style.display = 'none';
 }
 
+const pauseEl = document.getElementById('pause');
+
+export function showPause() {
+  pauseEl.style.display = 'block';
+}
+
+export function hidePause() {
+  pauseEl.style.display = 'none';
+}
+
 const soundHintEl = document.getElementById('sound-hint');
 
 // Small, auto-dismissing nudge shown while the AudioContext is still

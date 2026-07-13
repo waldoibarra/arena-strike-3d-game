@@ -99,6 +99,13 @@ canvas { display: block; }
   from { opacity: 0; transform: translateY(12px); }
 }
 
+#pause {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  text-align: center; color: #fff; text-shadow: 0 2px 6px #000; display: none;
+}
+#pause h1 { font-size: 44px; letter-spacing: 4px; margin-bottom: 12px; }
+#pause p  { font-size: 18px; opacity: 0.85; }
+
 /* Default visible: the game opens here and hides it once play starts
    (suppressed outright in photo/win mode so screenshots stay clean). */
 #menu {

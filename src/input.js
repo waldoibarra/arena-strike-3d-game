@@ -4,6 +4,12 @@
 
 import { GAMEPAD } from './config.js';
 
+// Diagnostic aid for non-standard controller mappings (e.g. DualSense over
+// USB, which often reports gamepad.mapping !== 'standard' and shuffles
+// button indices around): logs which index just went down so a misfiring
+// Options detector can be corrected. Cheap and inert unless the param is set.
+const GPDEBUG = new URLSearchParams(location.search).get('gpdebug') === '1';
+
 const keys = Object.create(null);
 
 const PREVENT_DEFAULT = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
@@ -40,6 +46,12 @@ let prevPressed = [];
 let anyButton = false;
 let anyButtonEdge = false;
 
+// Standard-mapping Options/Start button (buttons[9]) — used for pause.
+// See the GPDEBUG note above: this index is only reliable when
+// gamepad.mapping === 'standard'.
+let prevOptions = false;
+let optionsEdge = false;
+
 const applyDeadzone = v => (Math.abs(v) < GAMEPAD.DEADZONE ? 0 : v);
 
 export function pollGamepads() {
@@ -54,6 +66,8 @@ export function pollGamepads() {
     prevPressed = [];
     anyButton = false;
     anyButtonEdge = false;
+    prevOptions = false;
+    optionsEdge = false;
     return;
   }
 
@@ -65,6 +79,17 @@ export function pollGamepads() {
   const pressed = gp.buttons.map(b => !!b?.pressed);
   anyButtonEdge = pressed.some((p, i) => p && !prevPressed[i]);
   anyButton = pressed.some(Boolean);
+
+  if (GPDEBUG) {
+    pressed.forEach((p, i) => {
+      if (p && !prevPressed[i]) console.log('[gpdebug] gamepad button pressed, index', i);
+    });
+  }
+
+  const optionsPressed = !!gp.buttons[9]?.pressed;
+  optionsEdge = optionsPressed && !prevOptions;
+  prevOptions = optionsPressed;
+
   prevPressed = pressed;
 }
 
@@ -73,6 +98,16 @@ export function pollGamepads() {
 export function consumeAnyPadPress() {
   if (anyButtonEdge) {
     anyButtonEdge = false;
+    return true;
+  }
+  return false;
+}
+
+// Self-clearing rising-edge check for the Options/Start button specifically
+// (pause toggle), mirroring the any-button detector above.
+export function consumeOptionsPress() {
+  if (optionsEdge) {
+    optionsEdge = false;
     return true;
   }
   return false;

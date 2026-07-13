@@ -7,7 +7,7 @@ import { PLAYER, ENEMY, MAX_LEVEL, WAVE_SIZES, AIM, difficultyFor } from './conf
 import { THEMES } from './themes.js';
 import { createScene } from './scene.js';
 import { buildArena, applyArenaTheme, HALF } from './arena.js';
-import { initInput, pollGamepads, consumeAnyPadPress } from './input.js';
+import { initInput, pollGamepads, consumeAnyPadPress, consumeOptionsPress } from './input.js';
 import { initAudio, playSound, getCtx } from './audio.js';
 import { setMusicLevel, stopMusic, ensureMusic, playFanfare, playDefeat } from './music.js';
 import { Player } from './player.js';
@@ -46,6 +46,11 @@ let waveTimer = 0; // counts down between waves
 let orbitAngle = 0;  // victory camera sweep
 let burstTimer = 0;  // victory fireworks cadence
 let audioUnlocked = false; // true once a real gesture has started the AudioContext
+// Guards against the same Enter keydown both starting the game (via
+// onAnyKey, which fires before onEnter for every key) and immediately
+// pausing it (via onEnter's 'playing' branch) in the same event. Cleared
+// on the next tick.
+let justStarted = false;
 
 const FIREWORK_COLORS = [0xffd24d, 0xff5c5c, 0x66ff99, 0x5cb8ff, 0xd98cff, 0xffffff];
 
@@ -64,7 +69,17 @@ initInput({
     initAudio(); ensureMusic(); audioUnlocked = true; hud.hideSoundHint();
     if (state === 'menu') startGame();
   },
-  onEnter: () => { if (state === 'dead' || state === 'won') restart(); },
+  // Enter routes by state: dead/won restarts (unchanged), paused resumes,
+  // playing pauses, menu starts. The `!justStarted` guard exists because
+  // onAnyKey (above) already runs for this same Enter keydown and may have
+  // just flipped menu -> playing; without it this branch would immediately
+  // re-pause the game it just started.
+  onEnter: () => {
+    if (state === 'dead' || state === 'won') restart();
+    else if (state === 'menu') startGame();
+    else if (state === 'paused') togglePause();
+    else if (state === 'playing' && !justStarted) togglePause();
+  },
 });
 
 // Wave is already spawned (see bottom of file) so the arena looks alive
@@ -72,8 +87,21 @@ initInput({
 function startGame() {
   if (state !== 'menu') return;
   state = 'playing';
+  justStarted = true;
   hud.hideMenu();
   hud.announce(`THREAT LEVEL ${level} — ${THEMES[level - 1].name.toUpperCase()}`);
+}
+
+function togglePause() {
+  if (state === 'playing') {
+    state = 'paused';
+    stopMusic();
+    hud.showPause();
+  } else if (state === 'paused') {
+    state = 'playing';
+    setMusicLevel(level);
+    hud.hidePause();
+  }
 }
 
 function spawnWave() {
@@ -236,6 +264,7 @@ function syncSoundHint() {
 function tick() {
   requestAnimationFrame(tick);
   const dt = Math.min(clock.getDelta(), 0.05);
+  justStarted = false;
 
   pollGamepads();
   // Any newly pressed pad button starts the game from the menu, or
@@ -245,6 +274,8 @@ function tick() {
     if (state === 'menu') startGame();
     else if (state === 'dead' || state === 'won') restart();
   }
+  // Options (buttons[9], standard mapping) toggles pause during play.
+  if ((state === 'playing' || state === 'paused') && consumeOptionsPress()) togglePause();
 
   syncSoundHint();
 
