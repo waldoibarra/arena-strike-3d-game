@@ -182,6 +182,10 @@ function spawnBoss() {
   hud.showBossBar('FINAL BOSS');
   hud.setBossHealth(1);
   hud.announce('FINAL BOSS');
+  // Reached via normal progression, this is a harmless re-set (spawnWave()
+  // already set the level-5 track playing); reached via ?boss=1, spawnWave()
+  // never ran, so this is the only thing that starts the music at all.
+  setMusicLevel(level);
 }
 
 // The boss periodically calls in reinforcements at the current level's
