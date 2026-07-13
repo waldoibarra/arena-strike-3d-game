@@ -217,6 +217,8 @@ function restart() {
   bossActive = false;
   boss = null;
   bossAddTimer = 0;
+  aimAssistTarget = null;
+  assistTargetEnemy = null;
   player.reset();
   clearBullets();
   clearPickups();
@@ -354,31 +356,65 @@ function separateEnemies() {
 }
 
 // Aim aid: highlights the crosshair red when a live enemy sits within a narrow
-// cone (LOCK_ANGLE) and gently pulls yaw toward the nearest enemy within a
-// wider assist cone (ASSIST_ANGLE). Both angles are measured in the horizontal
+// cone (LOCK_ANGLE) and gently pulls yaw toward one enemy within a wider
+// assist cone (ASSIST_ANGLE). Both angles are measured in the horizontal
 // (XZ) plane — yaw-only, enemies live at y=0 in the 2D collision model.
 const aimForward = new THREE.Vector3();
-let aimAssistTarget = null;
+let aimAssistTarget = null;   // {dx, dz, angle} of the enemy currently pulling yaw
+let assistTargetEnemy = null; // sticky reference, see the comment below
+
+// Angle from camera-forward to enemy e, plus the XZ offset needed to face
+// it; null if e is out of range. Angle alone can't tell left from right
+// (acos loses sign), which is fine here — it's only ever used as a cone
+// membership test / "how centered is this" comparison, never for turn
+// direction (that comes from atan2(-dx, -dz) at the call site).
+function angleAndOffsetTo(e) {
+  const dx = e.pos.x - camera.position.x;
+  const dz = e.pos.z - camera.position.z;
+  const dist = Math.hypot(dx, dz);
+  if (dist === 0 || dist > AIM.LOCK_RANGE) return null;
+  const cos = (aimForward.x * dx + aimForward.z * dz) / dist;
+  return { dx, dz, angle: Math.acos(Math.min(1, cos)) };
+}
+
 function updateAimAid(dt) {
   camera.getWorldDirection(aimForward);
   aimForward.y = 0;
   aimForward.normalize();
   let locked = false;
   aimAssistTarget = null;
-  let bestAssistDist = Infinity;
+
+  // Stick with the same enemy as long as it's still a valid assist target.
+  // Enemies bunched into a tight cluster sit at nearly identical angles, so
+  // re-picking "the best candidate" from scratch every frame (the previous
+  // behavior: nearest by raw distance) flickers between them as their
+  // distances jostle slightly frame to frame — each flip yanks yaw toward a
+  // *different* bot, which looks like the aim sliding off to one side of
+  // the whole group rather than settling on any of them.
+  if (assistTargetEnemy?.alive) {
+    const info = angleAndOffsetTo(assistTargetEnemy);
+    if (info && info.angle <= AIM.ASSIST_ANGLE) aimAssistTarget = info;
+    else assistTargetEnemy = null;
+  } else {
+    assistTargetEnemy = null;
+  }
+
+  let bestAngle = aimAssistTarget ? aimAssistTarget.angle : Infinity;
   for (const e of aliveEnemies()) {
-    const dx = e.pos.x - camera.position.x;
-    const dz = e.pos.z - camera.position.z;
-    const dist = Math.hypot(dx, dz);
-    if (dist === 0 || dist > AIM.LOCK_RANGE) continue;
-    const cos = (aimForward.x * dx + aimForward.z * dz) / dist;
-    const angle = Math.acos(Math.min(1, cos));
-    if (angle <= AIM.LOCK_ANGLE) locked = true;
-    if (angle <= AIM.ASSIST_ANGLE && dist < bestAssistDist) {
-      bestAssistDist = dist;
-      aimAssistTarget = { dx, dz };
+    const info = angleAndOffsetTo(e);
+    if (!info) continue;
+    if (info.angle <= AIM.LOCK_ANGLE) locked = true;
+    if (e === assistTargetEnemy) continue; // already the sticky pick above
+    // Only acquire a new target when there isn't one yet, and prefer the
+    // most centered candidate (smallest angle) — not the nearest by
+    // distance, which has nothing to do with where the player is looking.
+    if (!assistTargetEnemy && info.angle <= AIM.ASSIST_ANGLE && info.angle < bestAngle) {
+      bestAngle = info.angle;
+      aimAssistTarget = info;
+      assistTargetEnemy = e;
     }
   }
+
   hud.setCrosshairTarget(locked);
   // Skip aim assist when the player is actively turning — don't fight their input.
   if (aimAssistTarget && Math.abs(turnAxis()) < 0.1) {
