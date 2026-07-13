@@ -172,10 +172,22 @@ canvas { display: block; }
 }
 
 /* Small, non-blocking nudge shown while the AudioContext is still
-   suspended; hidden the instant a real gesture unlocks it. */
+   suspended; hidden the instant a real gesture unlocks it. Sits below
+   #mute-btn so the two never overlap. */
 #sound-hint {
   display: none;
-  position: absolute; top: 18px; right: 24px;
+  position: absolute; top: 52px; right: 24px;
   color: rgba(255,255,255,0.7); font-size: 13px; letter-spacing: 1px;
   text-shadow: 0 1px 3px #000;
 }
+
+/* Global mute toggle. #hud has pointer-events: none, so this needs its own
+   auto to stay clickable; icon glyph is swapped from hud.js. */
+#mute-btn {
+  position: absolute; top: 16px; right: 24px;
+  width: 32px; height: 32px; padding: 0;
+  background: transparent; border: none; border-radius: 6px;
+  color: #fff; font-size: 20px; line-height: 32px;
+  pointer-events: auto; cursor: pointer;
+}
+#mute-btn:hover { background: rgba(255,255,255,0.12); }

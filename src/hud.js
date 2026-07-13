@@ -144,6 +144,24 @@ export function hideSoundHint() {
   soundHintEl.style.display = 'none';
 }
 
+const muteBtnEl = document.getElementById('mute-btn');
+
+// Owns the button element/icon; audio is main.js's job (callback pattern,
+// same as onEnemyHit/onPlayerHit). onToggle is called on every click with
+// no arguments — main.js decides what "toggle" means for its own state.
+export function initMuteButton(onToggle) {
+  setMuteIcon(false);
+  muteBtnEl.addEventListener('click', onToggle);
+}
+
+export function setMuteIcon(muted) {
+  muteBtnEl.textContent = muted ? '\u{1F507}' : '\u{1F50A}'; // 🔇 / 🔊
+}
+
+export function setMuteButtonVisible(visible) {
+  muteBtnEl.style.display = visible ? '' : 'none';
+}
+
 // Auto-hides the OS mouse cursor after a period of no movement — there is
 // no clickable in-game UI, so an idle cursor sitting over the crosshair is
 // just clutter. Armed/disarmed by main.js via setCursorAutoHide(state ===

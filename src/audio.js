@@ -6,10 +6,33 @@
 // the gesture is a gamepad connect (which browsers don't recognise alone).
 
 let ctx = null;
+let master = null;   // single gain node all sound passes through, for global mute
+let muted = false;    // may be set before ctx/master exist; applied when created
 
 export function initAudio() {
   if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+  if (!master) {
+    master = ctx.createGain();
+    master.gain.value = muted ? 0 : 1;
+    master.connect(ctx.destination);
+  }
   if (ctx.state === 'suspended') ctx.resume();
+}
+
+// Node every sound producer (here and in music.js) should connect to instead
+// of ctx.destination, so a single gain ramp can silence everything at once.
+export function getDestination() {
+  return master || ctx?.destination;
+}
+
+// Ramped rather than snapped to 0/1 to avoid an audible click on toggle.
+export function setMuted(value) {
+  muted = value;
+  if (master) master.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, 0.05);
+}
+
+export function isMuted() {
+  return muted;
 }
 
 // Best-effort unlock: play a silent media element then resume the context.
@@ -52,7 +75,7 @@ export function playSound(type) {
   const t = ctx.currentTime;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
-  osc.connect(gain).connect(ctx.destination);
+  osc.connect(gain).connect(getDestination());
   osc.type = p.wave;
   osc.frequency.setValueAtTime(p.f0, t);
   osc.frequency.exponentialRampToValueAtTime(p.f1, t + p.dur);

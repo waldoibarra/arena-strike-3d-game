@@ -1,4 +1,4 @@
-import { getCtx } from './audio.js';
+import { getCtx, getDestination } from './audio.js';
 
 // Synthesized per-level soundtrack. Each track is a 16-step loop
 // (eighth notes) of melody + bass, defined as semitone offsets from
@@ -76,7 +76,7 @@ function schedule() {
 function note(ctx, freq, wave, vol, when, dur) {
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
-  osc.connect(gain).connect(ctx.destination);
+  osc.connect(gain).connect(getDestination());
   osc.type = wave;
   osc.frequency.setValueAtTime(freq, when);
   gain.gain.setValueAtTime(vol, when);

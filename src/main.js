@@ -8,7 +8,7 @@ import { THEMES } from './themes.js';
 import { createScene } from './scene.js';
 import { buildArena, applyArenaTheme, HALF, pointInSolid } from './arena.js';
 import { initInput, pollGamepads, consumeAnyPadPress, consumeOptionsPress, turnAxis, vibrateGamepad, setMouseLook } from './input.js';
-import { initAudio, unlock, playSound, getCtx } from './audio.js';
+import { initAudio, unlock, playSound, getCtx, setMuted, isMuted } from './audio.js';
 import { setMusicLevel, stopMusic, ensureMusic, playFanfare, playDefeat } from './music.js';
 import { Player } from './player.js';
 import { Enemy } from './enemy.js';
@@ -48,6 +48,7 @@ let waveTimer = 0; // counts down between waves
 let orbitAngle = 0;  // victory camera sweep
 let burstTimer = 0;  // victory fireworks cadence
 let audioUnlocked = false; // true once a real gesture has started the AudioContext
+let muted = isMuted();     // global mute state, mirrored into audio.js's master gain
 let weaponTier = 0;        // index into WEAPONS — upgrades on pickup
 let shield = 0;            // extra health that absorbs damage before HP
 let enemiesSpawnedThisLevel = 0;
@@ -109,6 +110,16 @@ initInput({
   },
   onMouseMove: () => hud.wakeCursor(),
 });
+
+hud.initMuteButton(() => {
+  muted = !muted;
+  setMuted(muted);
+  hud.setMuteIcon(muted);
+});
+hud.setMuteIcon(muted);
+// Screenshot auto-modes (photo/win/boss) expect a clean frame with no
+// overlay controls in shot — same rule SHOW_MENU already follows.
+if (!SHOW_MENU) hud.setMuteButtonVisible(false);
 
 // Wave is already spawned (see bottom of file) so the arena looks alive
 // behind the menu; starting play just un-gates simulation in tick().
