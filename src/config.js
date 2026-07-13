@@ -9,6 +9,7 @@ export const EYE_HEIGHT = 1.7;
 // is how many bots spawn at that threat level.
 export const MAX_LEVEL = 5;
 export const WAVE_SIZES = [2, 3, 5, 8, 12];
+export const MAX_ACTIVE_ENEMIES = 5;
 
 export const PLAYER = {
   MAX_HP: 100,
@@ -61,7 +62,7 @@ export const AIM = {
   LOCK_ANGLE: 0.06,    // radians — red-crosshair visual cue
   LOCK_RANGE: 35,      // world units
   ASSIST_ANGLE: 0.12,  // radians — magnetism cone half-angle
-  ASSIST_STRENGTH: 7.0, // fraction of error corrected per second
+  ASSIST_STRENGTH: 4.0, // fraction of error corrected per second
 };
 
 // Weapon tiers — one per campaign level. The player starts at tier 0

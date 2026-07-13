@@ -3,10 +3,10 @@
 // imports this one.
 
 import * as THREE from 'three';
-import { PLAYER, ENEMY, MAX_LEVEL, WAVE_SIZES, AIM, WEAPONS, difficultyFor } from './config.js';
+import { PLAYER, ENEMY, MAX_LEVEL, WAVE_SIZES, MAX_ACTIVE_ENEMIES, AIM, WEAPONS, difficultyFor } from './config.js';
 import { THEMES } from './themes.js';
 import { createScene } from './scene.js';
-import { buildArena, applyArenaTheme, HALF } from './arena.js';
+import { buildArena, applyArenaTheme, HALF, pointInSolid } from './arena.js';
 import { initInput, pollGamepads, consumeAnyPadPress, consumeOptionsPress, turnAxis, vibrateGamepad } from './input.js';
 import { initAudio, unlock, playSound, getCtx } from './audio.js';
 import { setMusicLevel, stopMusic, ensureMusic, playFanfare, playDefeat } from './music.js';
@@ -48,6 +48,9 @@ let burstTimer = 0;  // victory fireworks cadence
 let audioUnlocked = false; // true once a real gesture has started the AudioContext
 let weaponTier = 0;        // index into WEAPONS — upgrades on pickup
 let shield = 0;            // extra health that absorbs damage before HP
+let enemiesSpawnedThisLevel = 0;
+let totalEnemiesThisLevel = 0;
+let pendingSpawns = 0;
 // Guards against the same Enter keydown both starting the game (via
 // onAnyKey, which fires before onEnter for every key) and immediately
 // pausing it (via onEnter's 'playing' branch) in the same event. Cleared
@@ -126,21 +129,36 @@ function togglePause() {
 function spawnWave() {
   for (const e of enemies) e.dispose();
   enemies = [];
+  pendingSpawns = 0;
   waveDiff = difficultyFor(level);
   const theme = THEMES[level - 1];
   setTheme(theme);
   applyArenaTheme(theme);
-  const count = WAVE_SIZES[level - 1];
-  const MIN_SPAWN_DIST = 15;
+  totalEnemiesThisLevel = WAVE_SIZES[level - 1];
+  enemiesSpawnedThisLevel = 0;
+  spawnBatch();
+  hud.setThreat(level, MAX_LEVEL);
+  hud.setEnemyCount(totalEnemiesThisLevel);
+  hud.announce(`THREAT LEVEL ${level} — ${theme.name.toUpperCase()}`);
+  setMusicLevel(level);
+}
+
+const MIN_SPAWN_DIST = 15;
+
+function spawnBatch() {
+  const remaining = totalEnemiesThisLevel - enemiesSpawnedThisLevel;
+  if (remaining <= 0) return;
+  const toSpawn = Math.min(remaining, MAX_ACTIVE_ENEMIES - aliveEnemies().length);
+  if (toSpawn <= 0) return;
+  const theme = THEMES[level - 1];
   const spots = [...SPAWN_SPOTS]
     .filter(s => s.distanceTo(player.pos) >= MIN_SPAWN_DIST)
     .sort((a, b) => b.distanceTo(player.pos) - a.distanceTo(player.pos))
-    .slice(0, count);
-  enemies = spots.map((spot, i) => new Enemy(scene, waveDiff, theme.enemy, spot, 1.5 + i * 0.6));
-  hud.setThreat(level, MAX_LEVEL);
-  hud.setEnemyCount(count);
-  hud.announce(`THREAT LEVEL ${level} — ${theme.name.toUpperCase()}`);
-  setMusicLevel(level);
+    .slice(0, toSpawn);
+  for (let i = 0; i < spots.length; i++) {
+    enemies.push(new Enemy(scene, waveDiff, theme.enemy, spots[i], 1.5 + i * 0.6));
+  }
+  enemiesSpawnedThisLevel += spots.length;
 }
 
 const aliveEnemies = () => enemies.filter(e => e.alive);
@@ -151,6 +169,9 @@ function restart() {
   kills = 0;
   weaponTier = 0;
   shield = 0;
+  enemiesSpawnedThisLevel = 0;
+  totalEnemiesThisLevel = 0;
+  pendingSpawns = 0;
   player.reset();
   clearBullets();
   clearPickups();
@@ -202,18 +223,25 @@ function onEnemyHit(enemy, damage) {
     spawnMedkit(enemy.pos);
     playSound('kill');
     const alive = aliveEnemies().length;
-    hud.setEnemyCount(alive);
-    if (alive === 0) {
+    const remaining = totalEnemiesThisLevel - enemiesSpawnedThisLevel;
+    hud.setEnemyCount(alive + remaining);
+    // Queue replacement spawn if more enemies remain for this level
+    if (remaining > 0) pendingSpawns++;
+    if (alive === 0 && remaining === 0) {
       if (level >= MAX_LEVEL) {
         win();
       } else {
         level++;
-        // Spawn weapon pickup at the center of the arena
+        // Spawn weapon pickup at a clear spot near the center
         if (weaponTier < WEAPONS.length - 1) {
           const nextWpn = WEAPONS[weaponTier + 1];
-          const dropPos = new THREE.Vector3(
-            (Math.random() - 0.5) * 8, 0, (Math.random() - 0.5) * 8
-          );
+          let dropPos;
+          for (let tries = 0; tries < 20; tries++) {
+            dropPos = new THREE.Vector3(
+              (Math.random() - 0.5) * 12, 0, (Math.random() - 0.5) * 12
+            );
+            if (!pointInSolid(dropPos.x, dropPos.z)) break;
+          }
           spawnWeaponPickup(dropPos, nextWpn.color, nextWpn.name);
           hud.announce(`${nextWpn.name.toUpperCase()} DROPPED — GO COLLECT IT`);
         }
@@ -344,6 +372,11 @@ function tick() {
     if (!PHOTO) {
       for (const e of enemies) e.update(dt, player.pos, enemyFire);
       separateEnemies();
+    }
+    // Process queued spawns — batches up to the active cap per frame
+    while (pendingSpawns > 0 && aliveEnemies().length < MAX_ACTIVE_ENEMIES) {
+      pendingSpawns--;
+      spawnBatch();
     }
     if (aliveEnemies().length === 0 && waveTimer > 0) {
       waveTimer -= dt;
