@@ -13,7 +13,7 @@ export const WAVE_SIZES = [1, 1, 2, 2, 3];
 export const PLAYER = {
   MAX_HP: 100,
   SPEED: 10,
-  TURN_SPEED: 3.2, // rad/s
+  TURN_SPEED: 2.4, // rad/s
   RADIUS: 0.6,
   FIRE_COOLDOWN: 0.28,
   BULLET_DAMAGE: 25,
@@ -68,12 +68,20 @@ export const AIM = {
 // Damage, fire rate, and bullet speed all improve; the viewmodel swaps
 // appearance to match.
 export const WEAPONS = [
-  { name: 'Pistol',        damage: 10, fireCooldown: 0.28, bulletSpeed: 42,  color: 0x66ffcc },
-  { name: 'Pulse Rifle',   damage: 15, fireCooldown: 0.22, bulletSpeed: 55,  color: 0x44ccff },
-  { name: 'Plasma Cannon', damage: 20, fireCooldown: 0.18, bulletSpeed: 65,  color: 0xcc66ff },
-  { name: 'Rail Gun',      damage: 30, fireCooldown: 0.15, bulletSpeed: 80,  color: 0xffcc44 },
-  { name: 'Nova Blaster',  damage: 40, fireCooldown: 0.12, bulletSpeed: 100, color: 0xff4444 },
+  { name: 'Pistol',        damage: 10, fireCooldown: 0.28, bulletSpeed: 42,  color: 0x66ffcc, bulletColor: 0x66ffcc },
+  { name: 'Pulse Rifle',   damage: 15, fireCooldown: 0.22, bulletSpeed: 55,  color: 0x44ccff, bulletColor: 0x44ccff },
+  { name: 'Plasma Cannon', damage: 20, fireCooldown: 0.18, bulletSpeed: 65,  color: 0xcc66ff, bulletColor: 0xcc66ff },
+  { name: 'Rail Gun',      damage: 30, fireCooldown: 0.15, bulletSpeed: 80,  color: 0xffcc44, bulletColor: 0xffcc44 },
+  { name: 'Nova Blaster',  damage: 40, fireCooldown: 0.12, bulletSpeed: 100, color: 0xff4444, bulletColor: 0xff4444 },
 ];
+
+// Random weapon pickups appear on the ground during play — the player
+// walks over them to upgrade. PICKUP_INTERVAL is the range in seconds
+// between spawns (uniform random).
+export const WEAPON_PICKUP = {
+  INTERVAL_MIN: 12,
+  INTERVAL_MAX: 25,
+};
 
 export const BULLET = {
   SPEED: 42,

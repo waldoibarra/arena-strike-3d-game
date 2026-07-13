@@ -63,26 +63,57 @@ export class Player {
     }
     const wpn = WEAPONS[this.weaponTier];
     const g = new THREE.Group();
-    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x333344, roughness: 0.4, metalness: 0.8 });
-    const accentMat = new THREE.MeshStandardMaterial({ color: wpn.color, emissive: wpn.color, emissiveIntensity: 0.6, roughness: 0.3, metalness: 0.7 });
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x2a2a33, roughness: 0.35, metalness: 0.85 });
+    const accentMat = new THREE.MeshStandardMaterial({
+      color: wpn.color, emissive: wpn.color, emissiveIntensity: 1.2,
+      roughness: 0.25, metalness: 0.8,
+    });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1a1a22, roughness: 0.5, metalness: 0.7 });
 
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.55, 8), accentMat);
+    // Main barrel — long, prominent
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.055, 0.8, 10), accentMat);
     barrel.rotation.x = Math.PI / 2;
-    barrel.position.set(0.18, -0.15, -0.45);
+    barrel.position.set(0.22, -0.12, -0.55);
     g.add(barrel);
 
-    const housing = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.3), bodyMat);
-    housing.position.set(0.18, -0.14, -0.22);
+    // Barrel tip glow
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), accentMat);
+    tip.position.set(0.22, -0.12, -0.96);
+    g.add(tip);
+
+    // Upper receiver / housing
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 0.45), bodyMat);
+    housing.position.set(0.22, -0.10, -0.28);
     g.add(housing);
 
-    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 0.06), bodyMat);
-    grip.position.set(0.18, -0.24, -0.12);
+    // Lower rail
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.06, 0.55), darkMat);
+    rail.position.set(0.22, -0.20, -0.35);
+    g.add(rail);
+
+    // Grip
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.08), darkMat);
+    grip.position.set(0.22, -0.30, -0.12);
     grip.rotation.x = 0.3;
     g.add(grip);
 
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), accentMat);
-    tip.position.set(0.18, -0.15, -0.73);
-    g.add(tip);
+    // Side accent panels
+    const panelGeo = new THREE.BoxGeometry(0.02, 0.10, 0.30);
+    const panelL = new THREE.Mesh(panelGeo, accentMat);
+    const panelR = new THREE.Mesh(panelGeo, accentMat);
+    panelL.position.set(0.16, -0.10, -0.28);
+    panelR.position.set(0.28, -0.10, -0.28);
+    g.add(panelL, panelR);
+
+    // Muzzle energy ring
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.015, 8, 16), accentMat);
+    ring.position.set(0.22, -0.12, -0.97);
+    g.add(ring);
+
+    // Small point light for weapon glow
+    const glow = new THREE.PointLight(wpn.color, 0.6, 2.5);
+    glow.position.set(0.22, -0.12, -0.90);
+    g.add(glow);
 
     this.viewmodel = g;
     this.camera.add(g);

@@ -6,7 +6,6 @@ import { playSound } from './audio.js';
 const bullets = []; // {mesh, vel, life, fromPlayer, damage}
 
 const bulletGeo = new THREE.SphereGeometry(0.12, 8, 6);
-const playerBulletMat = new THREE.MeshStandardMaterial({ color: 0x66ffcc, emissive: 0x33ffaa, emissiveIntensity: 3 });
 const enemyBulletMat  = new THREE.MeshStandardMaterial({ color: 0xff6644, emissive: 0xff3311, emissiveIntensity: 3 });
 
 let scene = null;
@@ -15,8 +14,15 @@ export function initBullets(s) {
   scene = s;
 }
 
-export function fireBullet(origin, dir, fromPlayer, damage, speed) {
-  const mesh = new THREE.Mesh(bulletGeo, fromPlayer ? playerBulletMat : enemyBulletMat);
+export function fireBullet(origin, dir, fromPlayer, damage, speed, color) {
+  let mat;
+  if (fromPlayer) {
+    const c = color ?? 0x66ffcc;
+    mat = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 3 });
+  } else {
+    mat = enemyBulletMat;
+  }
+  const mesh = new THREE.Mesh(bulletGeo, mat);
   mesh.position.copy(origin);
   scene.add(mesh);
   bullets.push({
