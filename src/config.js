@@ -51,12 +51,16 @@ export const GAMEPAD = {
   TURN_SENSITIVITY: 1.6, // multiplier applied to right-stick turn
 };
 
-// Visual-only aim aid: a live enemy within LOCK_RANGE whose angle from the
-// camera's forward vector is within LOCK_ANGLE turns the crosshair red.
-// Purely a cue for controller players — does not touch aim or bullets.
+// Aim aid: a live enemy within LOCK_RANGE whose angle from the camera's
+// forward vector is within LOCK_ANGLE turns the crosshair red (visual cue).
+// A wider cone (ASSIST_ANGLE) triggers gentle magnetism — the player's yaw
+// is nudged toward the target each frame. ASSIST_STRENGTH is the fraction of
+// the angular error corrected per second; keep it low so manual aim dominates.
 export const AIM = {
-  LOCK_ANGLE: 0.06, // radians
-  LOCK_RANGE: 35,   // world units
+  LOCK_ANGLE: 0.06,    // radians — red-crosshair visual cue
+  LOCK_RANGE: 35,      // world units
+  ASSIST_ANGLE: 0.12,  // radians — magnetism cone half-angle
+  ASSIST_STRENGTH: 12.0,// fraction of error corrected per second
 };
 
 export const BULLET = {

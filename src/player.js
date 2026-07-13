@@ -51,6 +51,15 @@ export class Player {
     this.syncCamera();
   }
 
+  // Nudge yaw toward targetYaw by a fraction of the angular error.
+  // Keeps the delta in [-PI, PI] so it takes the shortest path.
+  applyAimAssist(targetYaw, strength, dt) {
+    let delta = targetYaw - this.yaw;
+    if (delta > Math.PI) delta -= Math.PI * 2;
+    if (delta < -Math.PI) delta += Math.PI * 2;
+    this.yaw += delta * strength * dt;
+  }
+
   syncCamera() {
     this.camera.position.copy(this.pos);
     this.camera.rotation.set(0, this.yaw, 0);

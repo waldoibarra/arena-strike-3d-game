@@ -229,27 +229,37 @@ function separateEnemies() {
   }
 }
 
-// Aim aid: highlights the crosshair when a live enemy sits within a narrow
-// cone of where the player is aiming — a visual cue only, no effect on
-// aim or bullets. The angle is measured in the horizontal (XZ) plane: aim
-// is yaw-only and enemies live at y=0 in the 2D collision model, so a 3D
-// angle would carry a constant eye-height offset that never closes at
-// normal combat range.
+// Aim aid: highlights the crosshair red when a live enemy sits within a narrow
+// cone (LOCK_ANGLE) and gently pulls yaw toward the nearest enemy within a
+// wider assist cone (ASSIST_ANGLE). Both angles are measured in the horizontal
+// (XZ) plane — yaw-only, enemies live at y=0 in the 2D collision model.
 const aimForward = new THREE.Vector3();
-function updateAimAid() {
+let aimAssistTarget = null;
+function updateAimAid(dt) {
   camera.getWorldDirection(aimForward);
   aimForward.y = 0;
   aimForward.normalize();
   let locked = false;
+  aimAssistTarget = null;
+  let bestAssistDist = Infinity;
   for (const e of aliveEnemies()) {
     const dx = e.pos.x - camera.position.x;
     const dz = e.pos.z - camera.position.z;
     const dist = Math.hypot(dx, dz);
     if (dist === 0 || dist > AIM.LOCK_RANGE) continue;
     const cos = (aimForward.x * dx + aimForward.z * dz) / dist;
-    if (Math.acos(Math.min(1, cos)) <= AIM.LOCK_ANGLE) { locked = true; break; }
+    const angle = Math.acos(Math.min(1, cos));
+    if (angle <= AIM.LOCK_ANGLE) locked = true;
+    if (angle <= AIM.ASSIST_ANGLE && dist < bestAssistDist) {
+      bestAssistDist = dist;
+      aimAssistTarget = { dx, dz };
+    }
   }
   hud.setCrosshairTarget(locked);
+  if (aimAssistTarget) {
+    const targetYaw = Math.atan2(-aimAssistTarget.dx, -aimAssistTarget.dz);
+    player.applyAimAssist(targetYaw, AIM.ASSIST_STRENGTH, dt);
+  }
 }
 
 const playerFire = (origin, dir) => fireBullet(origin, dir, true, PLAYER.BULLET_DAMAGE);
@@ -302,7 +312,7 @@ function tick() {
     }
     const healed = updatePickups(dt, player.pos);
     if (healed > 0) player.hp = Math.min(PLAYER.MAX_HP, player.hp + healed);
-    updateAimAid();
+    updateAimAid(dt);
   } else if (state === 'won') {
     updateVictory(dt);
   }
