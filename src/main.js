@@ -8,7 +8,7 @@ import { THEMES } from './themes.js';
 import { createScene } from './scene.js';
 import { buildArena, applyArenaTheme, HALF } from './arena.js';
 import { initInput, pollGamepads, consumeAnyPadPress, consumeOptionsPress } from './input.js';
-import { initAudio, playSound, getCtx } from './audio.js';
+import { initAudio, unlock, playSound, getCtx } from './audio.js';
 import { setMusicLevel, stopMusic, ensureMusic, playFanfare, playDefeat } from './music.js';
 import { Player } from './player.js';
 import { Enemy } from './enemy.js';
@@ -79,6 +79,12 @@ initInput({
     else if (state === 'menu') startGame();
     else if (state === 'paused') togglePause();
     else if (state === 'playing' && !justStarted) togglePause();
+  },
+  // Controller connects: attempt the silent-audio unlock so audio starts
+  // without needing a keyboard/mouse gesture (best-effort, browser policy
+  // permitting).
+  onGamepadConnect: () => {
+    unlock().then(() => { audioUnlocked = true; hud.hideSoundHint(); });
   },
 });
 
@@ -273,9 +279,14 @@ function tick() {
   if (consumeAnyPadPress()) {
     if (state === 'menu') startGame();
     else if (state === 'dead' || state === 'won') restart();
+    unlock().then(() => { audioUnlocked = true; ensureMusic(); hud.hideSoundHint(); });
   }
   // Options (buttons[9], standard mapping) toggles pause during play.
   if ((state === 'playing' || state === 'paused') && consumeOptionsPress()) togglePause();
+
+  // Periodic best-effort resume: some browsers relax the gesture requirement
+  // after the page has been active for a moment.  Cheap and idempotent.
+  try { const c = getCtx(); if (c && c.state === 'suspended') c.resume(); } catch {}
 
   syncSoundHint();
 

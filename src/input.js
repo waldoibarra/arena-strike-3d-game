@@ -14,7 +14,7 @@ const keys = Object.create(null);
 
 const PREVENT_DEFAULT = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
 
-export function initInput({ onAnyKey, onEnter } = {}) {
+export function initInput({ onAnyKey, onEnter, onGamepadConnect } = {}) {
   addEventListener('keydown', e => {
     if (PREVENT_DEFAULT.has(e.code)) e.preventDefault();
     keys[e.code] = true;
@@ -25,6 +25,10 @@ export function initInput({ onAnyKey, onEnter } = {}) {
   // A mouse click is a valid Web Audio gesture; gamepad input is not. This
   // gives a controller-only player a way to unlock sound (one click anywhere).
   addEventListener('pointerdown', () => { onAnyKey?.(); });
+  // When a controller connects, attempt the audio unlock — this is a real
+  // DOM event even though browsers don't treat it as a "user gesture" for
+  // Web Audio.  The silent-audio trick in unlock() bridges that gap.
+  addEventListener('gamepadconnected', () => { onGamepadConnect?.(); });
 }
 
 export const isDown = code => !!keys[code];

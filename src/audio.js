@@ -1,16 +1,29 @@
 // All game audio is synthesized with the Web Audio API — no asset files.
-// The context can only start after a user gesture (keydown or click),
-// hence initAudio() being called from the first such event. Gamepad input
-// does NOT count as a gesture in any browser, so a controller-only player
-// must click or press a key once to unlock sound for the session.
+// The context can only start after a user gesture (keydown, click, or a
+// gamepadconnect event + unlock trick); initAudio() creates it eagerly but
+// it starts suspended.  unlock() uses the silent-audio-element trick to
+// activate the page's audio policy so ctx.resume() takes effect even when
+// the gesture is a gamepad connect (which browsers don't recognise alone).
 
 let ctx = null;
 
 export function initAudio() {
   if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-  // A context created outside a gesture starts suspended; resume() only
-  // takes effect when called from within one, so keep this in the gesture path.
   if (ctx.state === 'suspended') ctx.resume();
+}
+
+// Best-effort unlock: play a silent media element then resume the context.
+// Safari may throw synchronously on Audio.play() with data URIs, so the
+// entire body is wrapped in try/catch — callers must never be blocked by
+// a failed unlock.
+export function unlock() {
+  try {
+    initAudio();
+    if (ctx.state === 'running') return Promise.resolve();
+    const el = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAAZkYXQ=');
+    el.muted = true;
+    return el.play().catch(() => {}).then(() => ctx.resume());
+  } catch { return Promise.resolve(); }
 }
 
 // For the music sequencer, which schedules its own oscillators.
