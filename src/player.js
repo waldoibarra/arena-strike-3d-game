@@ -71,49 +71,49 @@ export class Player {
     });
     const darkMat = new THREE.MeshStandardMaterial({ color: 0x1a1a22, roughness: 0.5, metalness: 0.7 });
 
-    // Main barrel — long, prominent
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.055, 0.8, 10), accentMat);
+    // Main barrel
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.028, 0.4, 10), accentMat);
     barrel.rotation.x = Math.PI / 2;
-    barrel.position.set(0.22, -0.12, -0.55);
+    barrel.position.set(0.18, -0.18, -0.35);
     g.add(barrel);
 
     // Barrel tip glow
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), accentMat);
-    tip.position.set(0.22, -0.12, -0.96);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), accentMat);
+    tip.position.set(0.18, -0.18, -0.56);
     g.add(tip);
 
     // Upper receiver / housing
-    const housing = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 0.45), bodyMat);
-    housing.position.set(0.22, -0.10, -0.28);
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.10, 0.24), bodyMat);
+    housing.position.set(0.18, -0.17, -0.20);
     g.add(housing);
 
     // Lower rail
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.06, 0.55), darkMat);
-    rail.position.set(0.22, -0.20, -0.35);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.035, 0.30), darkMat);
+    rail.position.set(0.18, -0.23, -0.24);
     g.add(rail);
 
     // Grip
-    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.08), darkMat);
-    grip.position.set(0.22, -0.30, -0.12);
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.09, 0.05), darkMat);
+    grip.position.set(0.18, -0.28, -0.10);
     grip.rotation.x = 0.3;
     g.add(grip);
 
     // Side accent panels
-    const panelGeo = new THREE.BoxGeometry(0.02, 0.10, 0.30);
+    const panelGeo = new THREE.BoxGeometry(0.01, 0.06, 0.16);
     const panelL = new THREE.Mesh(panelGeo, accentMat);
     const panelR = new THREE.Mesh(panelGeo, accentMat);
-    panelL.position.set(0.16, -0.10, -0.28);
-    panelR.position.set(0.28, -0.10, -0.28);
+    panelL.position.set(0.14, -0.17, -0.20);
+    panelR.position.set(0.22, -0.17, -0.20);
     g.add(panelL, panelR);
 
     // Muzzle energy ring
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.015, 8, 16), accentMat);
-    ring.position.set(0.22, -0.12, -0.97);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.008, 8, 16), accentMat);
+    ring.position.set(0.18, -0.18, -0.57);
     g.add(ring);
 
     // Small point light for weapon glow
-    const glow = new THREE.PointLight(wpn.color, 0.6, 2.5);
-    glow.position.set(0.22, -0.12, -0.90);
+    const glow = new THREE.PointLight(wpn.color, 0.4, 1.5);
+    glow.position.set(0.18, -0.18, -0.52);
     g.add(glow);
 
     // Disable frustum culling — the viewmodel follows the camera closely
