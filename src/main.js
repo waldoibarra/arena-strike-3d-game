@@ -13,7 +13,7 @@ import { setMusicLevel, stopMusic, ensureMusic, playFanfare, playDefeat } from '
 import { Player } from './player.js';
 import { Enemy } from './enemy.js';
 import { initBullets, fireBullet, clearBullets, updateBullets } from './bullets.js';
-import { initPickups, spawnMedkit, clearPickups, updatePickups } from './pickups.js';
+import { initPickups, spawnMedkit, spawnWeaponPickup, clearPickups, updatePickups } from './pickups.js';
 import { initFireworks, spawnBurst, updateFireworks, clearFireworks } from './fireworks.js';
 import * as hud from './hud.js';
 
@@ -192,6 +192,13 @@ function onEnemyHit(enemy, damage) {
         win();
       } else {
         level++;
+        // Drop a weapon pickup near the player for the next tier
+        const nextTier = Math.min(weaponTier + 1, WEAPONS.length - 1);
+        const wpnColor = WEAPONS[nextTier].color;
+        const offset = new THREE.Vector3(
+          (Math.random() - 0.5) * 4, 0, (Math.random() - 0.5) * 4
+        );
+        spawnWeaponPickup(player.pos.clone().add(offset), wpnColor);
         waveTimer = ENEMY.WAVE_DELAY;
       }
     }
@@ -315,8 +322,13 @@ function tick() {
       waveTimer -= dt;
       if (waveTimer <= 0) spawnWave();
     }
-    const healed = updatePickups(dt, player.pos);
+    const { healed, weaponCollected } = updatePickups(dt, player.pos);
     if (healed > 0) player.hp = Math.min(PLAYER.MAX_HP, player.hp + healed);
+    if (weaponCollected) {
+      weaponTier = Math.min(weaponTier + 1, WEAPONS.length - 1);
+      player.upgradeWeapon(weaponTier);
+      hud.announce(`WEAPON UPGRADED — ${WEAPONS[weaponTier].name.toUpperCase()}`);
+    }
     updateAimAid(dt);
   } else if (state === 'won') {
     updateVictory(dt);
