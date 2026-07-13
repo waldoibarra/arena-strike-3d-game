@@ -33,8 +33,11 @@ const player = new Player(camera);
 const params = new URLSearchParams(location.search);
 const HOLD_FIRE = params.get('freeze') === '1';
 const PHOTO = params.get('photo') === '1';
+// Photo/win modes drive the automated screenshot script, which expects to
+// land straight in play or victory with no menu/pause overlay in frame.
+const SHOW_MENU = !PHOTO && params.get('win') !== '1';
 
-let state = 'playing'; // 'playing' | 'dead' | 'won'
+let state = SHOW_MENU ? 'menu' : 'playing'; // 'menu' | 'playing' | 'paused' | 'dead' | 'won'
 let level = Math.min(Math.max(parseInt(params.get('level'), 10) || 1, 1), MAX_LEVEL);
 let kills = 0;
 let enemies = [];
@@ -54,9 +57,24 @@ const SPAWN_SPOTS = [
 ];
 
 initInput({
-  onAnyKey: () => { initAudio(); ensureMusic(); audioUnlocked = true; hud.hideSoundHint(); },
+  // Any keydown or click unlocks audio at the earliest gesture the browser
+  // allows, AND — while on the menu — starts the game (keyboard/mouse path;
+  // the gamepad path is polled separately in tick() via consumeAnyPadPress).
+  onAnyKey: () => {
+    initAudio(); ensureMusic(); audioUnlocked = true; hud.hideSoundHint();
+    if (state === 'menu') startGame();
+  },
   onEnter: () => { if (state === 'dead' || state === 'won') restart(); },
 });
+
+// Wave is already spawned (see bottom of file) so the arena looks alive
+// behind the menu; starting play just un-gates simulation in tick().
+function startGame() {
+  if (state !== 'menu') return;
+  state = 'playing';
+  hud.hideMenu();
+  hud.announce(`THREAT LEVEL ${level} — ${THEMES[level - 1].name.toUpperCase()}`);
+}
 
 function spawnWave() {
   for (const e of enemies) e.dispose();
@@ -207,14 +225,28 @@ const enemyFire = HOLD_FIRE
 
 const clock = new THREE.Clock();
 
+// Reflects reality every frame: shows the nudge only while the AudioContext
+// is suspended (no gesture yet) AND we're past the menu, where the "press
+// any key to start" prompt already covers that messaging.
+function syncSoundHint() {
+  if (getCtx()?.state === 'suspended' && state !== 'menu') hud.showSoundHint();
+  else hud.hideSoundHint();
+}
+
 function tick() {
   requestAnimationFrame(tick);
   const dt = Math.min(clock.getDelta(), 0.05);
 
   pollGamepads();
-  // Any newly pressed pad button restarts after game over — mapping
-  // agnostic, so it works no matter how the controller's buttons are indexed.
-  if ((state === 'dead' || state === 'won') && consumeAnyPadPress()) restart();
+  // Any newly pressed pad button starts the game from the menu, or
+  // restarts after game over — mapping agnostic (any button, not a fixed
+  // index), so it works no matter how the controller enumerates buttons.
+  if (consumeAnyPadPress()) {
+    if (state === 'menu') startGame();
+    else if (state === 'dead' || state === 'won') restart();
+  }
+
+  syncSoundHint();
 
   if (state === 'playing') {
     player.update(dt, playerFire);
@@ -265,7 +297,11 @@ function posePhotoShot() {
 spawnWave();
 hud.setKills(kills);
 initAudio(); // eager unlock attempt; harmless no-op once already running
-if (getCtx()?.state === 'suspended') hud.showSoundHint();
+// Wave spawns immediately so the arena looks alive behind the menu, but
+// tick() gates all simulation on state === 'playing' until startGame() runs.
+// #menu defaults to visible via CSS, so photo/win mode must hide it
+// explicitly — startGame() (which normally hides it) never runs there.
+if (SHOW_MENU) hud.showMenu(); else hud.hideMenu();
 if (PHOTO) posePhotoShot();
 if (params.get('win') === '1') {
   kills = WAVE_SIZES.reduce((a, b) => a + b, 0);

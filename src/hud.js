@@ -79,6 +79,16 @@ export function setCrosshairTarget(on) {
   crosshairEl.classList.toggle('locked', on);
 }
 
+const menuEl = document.getElementById('menu');
+
+export function showMenu() {
+  menuEl.style.display = 'flex';
+}
+
+export function hideMenu() {
+  menuEl.style.display = 'none';
+}
+
 const soundHintEl = document.getElementById('sound-hint');
 
 // Small, auto-dismissing nudge shown while the AudioContext is still
