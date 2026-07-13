@@ -450,9 +450,12 @@ const clock = new THREE.Clock();
 
 // Reflects reality every frame: shows the nudge only while the AudioContext
 // is suspended (no gesture yet) AND we're past the menu, where the "press
-// any key to start" prompt already covers that messaging.
+// any key to start" prompt already covers that messaging. Gated on SHOW_MENU
+// too, matching the mute button / controller indicator screenshot-cleanliness
+// convention — photo/win/boss auto-modes never get a gesture, so the hint
+// would otherwise sit in every automated shot.
 function syncSoundHint() {
-  if (getCtx()?.state === 'suspended' && state !== 'menu') hud.showSoundHint();
+  if (SHOW_MENU && getCtx()?.state === 'suspended' && state !== 'menu') hud.showSoundHint();
   else hud.hideSoundHint();
 }
 
