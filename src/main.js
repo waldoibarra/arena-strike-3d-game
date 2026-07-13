@@ -7,7 +7,7 @@ import { PLAYER, ENEMY, MAX_LEVEL, WAVE_SIZES, AIM, WEAPONS, difficultyFor } fro
 import { THEMES } from './themes.js';
 import { createScene } from './scene.js';
 import { buildArena, applyArenaTheme, HALF } from './arena.js';
-import { initInput, pollGamepads, consumeAnyPadPress, consumeOptionsPress } from './input.js';
+import { initInput, pollGamepads, consumeAnyPadPress, consumeOptionsPress, turnAxis, vibrateGamepad } from './input.js';
 import { initAudio, unlock, playSound, getCtx } from './audio.js';
 import { setMusicLevel, stopMusic, ensureMusic, playFanfare, playDefeat } from './music.js';
 import { Player } from './player.js';
@@ -213,6 +213,7 @@ function onEnemyHit(enemy, damage) {
 function onPlayerHit(damage) {
   player.hp -= damage;
   hud.flashDamage();
+  vibrateGamepad(0.6, 150);
   playSound('hurt');
   if (player.hp <= 0) {
     state = 'dead';
@@ -270,7 +271,8 @@ function updateAimAid(dt) {
     }
   }
   hud.setCrosshairTarget(locked);
-  if (aimAssistTarget) {
+  // Skip aim assist when the player is actively turning — don't fight their input.
+  if (aimAssistTarget && Math.abs(turnAxis()) < 0.1) {
     const targetYaw = Math.atan2(-aimAssistTarget.dx, -aimAssistTarget.dz);
     player.applyAimAssist(targetYaw, AIM.ASSIST_STRENGTH, dt);
   }

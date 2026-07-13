@@ -245,11 +245,16 @@ export class Player {
 
   // Nudge yaw toward targetYaw by a fraction of the angular error.
   // Keeps the delta in [-PI, PI] so it takes the shortest path.
+  // Clamps the per-frame correction to avoid jarring camera jumps.
   applyAimAssist(targetYaw, strength, dt) {
     let delta = targetYaw - this.yaw;
     if (delta > Math.PI) delta -= Math.PI * 2;
     if (delta < -Math.PI) delta += Math.PI * 2;
-    this.yaw += delta * strength * dt;
+    const maxDelta = 0.04; // ~2.3 degrees per frame cap
+    let correction = delta * strength * dt;
+    if (correction > maxDelta) correction = maxDelta;
+    if (correction < -maxDelta) correction = -maxDelta;
+    this.yaw += correction;
   }
 
   syncCamera() {

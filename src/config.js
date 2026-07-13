@@ -60,7 +60,7 @@ export const AIM = {
   LOCK_ANGLE: 0.06,    // radians — red-crosshair visual cue
   LOCK_RANGE: 35,      // world units
   ASSIST_ANGLE: 0.12,  // radians — magnetism cone half-angle
-  ASSIST_STRENGTH: 12.0,// fraction of error corrected per second
+  ASSIST_STRENGTH: 7.0, // fraction of error corrected per second
 };
 
 // Weapon tiers — one per campaign level. The player starts at tier 0

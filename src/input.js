@@ -132,3 +132,19 @@ export function turnAxis() {
 }
 
 export const firing = () => isDown('Space') || pad.fire;
+
+// Trigger haptic feedback on the connected gamepad (DualSense / DualShock 4).
+// Silently no-ops if no pad is connected or the browser doesn't support
+// the Gamepad Haptics API.
+export function vibrateGamepad(intensity = 0.5, duration = 120) {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  const gp = pads && [...pads].find(p => p && p.connected);
+  const actuator = gp?.vibrationActuator || gp?.hapticActuators?.[0];
+  if (!actuator?.playEffect) return;
+  actuator.playEffect('dual-rumble', {
+    startDelay: 0,
+    duration,
+    weakMagnitude: intensity * 0.6,
+    strongMagnitude: intensity,
+  }).catch(() => {});
+}

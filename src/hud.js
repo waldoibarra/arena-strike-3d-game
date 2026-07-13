@@ -37,10 +37,9 @@ export function setEnemyCount(alive) {
 export function flashDamage() {
   flashEl.style.transition = 'none';
   flashEl.style.opacity = '1';
-  requestAnimationFrame(() => {
-    flashEl.style.transition = 'opacity 0.4s ease';
-    flashEl.style.opacity = '0';
-  });
+  void flashEl.offsetWidth; // force reflow so the browser paints opacity:1 first
+  flashEl.style.transition = 'opacity 0.4s ease';
+  flashEl.style.opacity = '0';
 }
 
 const announceEl = document.getElementById('announce');
