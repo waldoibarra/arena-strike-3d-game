@@ -178,18 +178,24 @@ function separateEnemies() {
 }
 
 // Aim aid: highlights the crosshair when a live enemy sits within a narrow
-// cone of the camera's forward vector — a visual cue only, no effect on
-// aim or bullets.
+// cone of where the player is aiming — a visual cue only, no effect on
+// aim or bullets. The angle is measured in the horizontal (XZ) plane: aim
+// is yaw-only and enemies live at y=0 in the 2D collision model, so a 3D
+// angle would carry a constant eye-height offset that never closes at
+// normal combat range.
 const aimForward = new THREE.Vector3();
 function updateAimAid() {
   camera.getWorldDirection(aimForward);
+  aimForward.y = 0;
+  aimForward.normalize();
   let locked = false;
   for (const e of aliveEnemies()) {
-    const toEnemy = e.pos.clone().sub(camera.position);
-    const dist = toEnemy.length();
+    const dx = e.pos.x - camera.position.x;
+    const dz = e.pos.z - camera.position.z;
+    const dist = Math.hypot(dx, dz);
     if (dist === 0 || dist > AIM.LOCK_RANGE) continue;
-    toEnemy.divideScalar(dist);
-    if (aimForward.angleTo(toEnemy) <= AIM.LOCK_ANGLE) { locked = true; break; }
+    const cos = (aimForward.x * dx + aimForward.z * dz) / dist;
+    if (Math.acos(Math.min(1, cos)) <= AIM.LOCK_ANGLE) { locked = true; break; }
   }
   hud.setCrosshairTarget(locked);
 }
