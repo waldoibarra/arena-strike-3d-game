@@ -63,6 +63,18 @@ export const AIM = {
   ASSIST_STRENGTH: 12.0,// fraction of error corrected per second
 };
 
+// Weapon tiers — one per campaign level. The player starts at tier 0
+// (Pistol) and upgrades by collecting a weapon pickup each new level.
+// Damage, fire rate, and bullet speed all improve; the viewmodel swaps
+// appearance to match.
+export const WEAPONS = [
+  { name: 'Pistol',        damage: 10, fireCooldown: 0.28, bulletSpeed: 42,  color: 0x66ffcc },
+  { name: 'Pulse Rifle',   damage: 15, fireCooldown: 0.22, bulletSpeed: 55,  color: 0x44ccff },
+  { name: 'Plasma Cannon', damage: 20, fireCooldown: 0.18, bulletSpeed: 65,  color: 0xcc66ff },
+  { name: 'Rail Gun',      damage: 30, fireCooldown: 0.15, bulletSpeed: 80,  color: 0xffcc44 },
+  { name: 'Nova Blaster',  damage: 40, fireCooldown: 0.12, bulletSpeed: 100, color: 0xff4444 },
+];
+
 export const BULLET = {
   SPEED: 42,
   LIFETIME: 2.0,

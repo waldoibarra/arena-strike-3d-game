@@ -109,6 +109,9 @@ function buildEnemyMesh(style) {
     color: style.body, roughness: style.round ? 0.55 : 0.35, metalness: style.round ? 0.25 : 0.85,
   });
   const accentMat = new THREE.MeshStandardMaterial({ color: style.accent, roughness: 0.6, metalness: 0.5 });
+  const weaponMat = new THREE.MeshStandardMaterial({
+    color: style.weaponColor ?? style.accent, roughness: 0.4, metalness: 0.8,
+  });
   const glowMat = new THREE.MeshStandardMaterial({
     color: style.eyeColor, emissive: style.eyeColor, emissiveIntensity: 3,
   });
@@ -163,12 +166,12 @@ function buildEnemyMesh(style) {
 
   const barrelGeo = new THREE.CylinderGeometry(0.07, 0.07, 1.1, 8);
   for (let i = 0; i < style.barrels; i++) {
-    const barrel = new THREE.Mesh(barrelGeo, accentMat);
+    const barrel = new THREE.Mesh(barrelGeo, weaponMat);
     barrel.rotation.x = Math.PI / 2;
     barrel.position.set(0.55, 1.53 + (style.barrels === 1 ? 0 : i === 0 ? 0.09 : -0.09), 0.45);
     parts.push(barrel);
   }
-  const gunHousing = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.42, 0.7), bodyMat);
+  const gunHousing = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.42, 0.7), weaponMat);
   gunHousing.position.set(0.55, 1.53, 0.05);
   parts.push(gunHousing);
 

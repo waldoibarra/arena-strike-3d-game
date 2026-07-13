@@ -15,13 +15,13 @@ export function initBullets(s) {
   scene = s;
 }
 
-export function fireBullet(origin, dir, fromPlayer, damage) {
+export function fireBullet(origin, dir, fromPlayer, damage, speed) {
   const mesh = new THREE.Mesh(bulletGeo, fromPlayer ? playerBulletMat : enemyBulletMat);
   mesh.position.copy(origin);
   scene.add(mesh);
   bullets.push({
     mesh,
-    vel: dir.clone().normalize().multiplyScalar(BULLET.SPEED),
+    vel: dir.clone().normalize().multiplyScalar(speed ?? BULLET.SPEED),
     life: BULLET.LIFETIME,
     fromPlayer,
     damage,

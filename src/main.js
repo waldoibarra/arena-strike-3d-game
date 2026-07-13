@@ -3,7 +3,7 @@
 // imports this one.
 
 import * as THREE from 'three';
-import { PLAYER, ENEMY, MAX_LEVEL, WAVE_SIZES, AIM, difficultyFor } from './config.js';
+import { PLAYER, ENEMY, MAX_LEVEL, WAVE_SIZES, AIM, WEAPONS, difficultyFor } from './config.js';
 import { THEMES } from './themes.js';
 import { createScene } from './scene.js';
 import { buildArena, applyArenaTheme, HALF } from './arena.js';
@@ -46,6 +46,7 @@ let waveTimer = 0; // counts down between waves
 let orbitAngle = 0;  // victory camera sweep
 let burstTimer = 0;  // victory fireworks cadence
 let audioUnlocked = false; // true once a real gesture has started the AudioContext
+let weaponTier = 0;        // index into WEAPONS — upgrades on each level
 // Guards against the same Enter keydown both starting the game (via
 // onAnyKey, which fires before onEnter for every key) and immediately
 // pausing it (via onEnter's 'playing' branch) in the same event. Cleared
@@ -135,6 +136,7 @@ function restart() {
   state = 'playing';
   level = 1;
   kills = 0;
+  weaponTier = 0;
   player.reset();
   clearBullets();
   clearPickups();
@@ -262,7 +264,10 @@ function updateAimAid(dt) {
   }
 }
 
-const playerFire = (origin, dir) => fireBullet(origin, dir, true, PLAYER.BULLET_DAMAGE);
+const playerFire = (origin, dir) => {
+  const wpn = WEAPONS[weaponTier];
+  fireBullet(origin, dir, true, wpn.damage, wpn.bulletSpeed);
+};
 const enemyFire = HOLD_FIRE
   ? () => {}
   : (origin, dir) => fireBullet(origin, dir, false, waveDiff.bulletDamage);

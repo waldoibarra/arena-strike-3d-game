@@ -20,6 +20,7 @@ export const THEMES = [
     enemy: {
       body: 0x8fd9ab, accent: 0x5a9a74, round: true, eyes: 1, eyeColor: 0x2b8ff0,
       horns: false, spikes: false, core: false, glow: 0x9fffcf, barrels: 1, scale: 1,
+      weaponColor: 0x5a9a74,
     },
   },
   {
@@ -32,6 +33,7 @@ export const THEMES = [
     enemy: {
       body: 0xe0b050, accent: 0x8a6a30, round: true, eyes: 1, eyeColor: 0xff8a2b,
       horns: false, spikes: false, core: false, glow: 0xffc060, barrels: 1, scale: 1,
+      weaponColor: 0x8a6a30,
     },
   },
   {
@@ -44,6 +46,7 @@ export const THEMES = [
     enemy: {
       body: 0x7a6090, accent: 0x453055, round: false, eyes: 2, eyeColor: 0xffb02b,
       horns: true, spikes: false, core: false, glow: 0xc090ff, barrels: 1, scale: 1.05,
+      weaponColor: 0x453055,
     },
   },
   {
@@ -56,6 +59,7 @@ export const THEMES = [
     enemy: {
       body: 0x3a2a30, accent: 0x1a1216, round: false, eyes: 2, eyeColor: 0xff4a1a,
       horns: true, spikes: true, core: false, glow: 0xff6a30, barrels: 2, scale: 1.1,
+      weaponColor: 0x1a1216,
     },
   },
   {
@@ -68,6 +72,7 @@ export const THEMES = [
     enemy: {
       body: 0x14141c, accent: 0x0a0a0e, round: false, eyes: 2, eyeColor: 0xff2a1a,
       horns: true, spikes: true, core: true, glow: 0xff2200, barrels: 2, scale: 1.15,
+      weaponColor: 0x0a0a0e,
     },
   },
 ];
